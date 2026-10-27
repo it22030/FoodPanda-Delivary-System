@@ -1,0 +1,4011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoodPanda - Food Delivery & Ride Sharing</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sockjs-client/dist/sockjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/stompjs/lib/stomp.min.js"></script>
+
+    <style>
+        :root {
+            --foodpanda-pink: #d70f64;
+            --foodpanda-green: #00b14f;
+            --ride-blue: #007bff;
+            --ride-orange: #ff6b35;
+        }
+
+        body {
+            background-color: #f8f9fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding-top: 76px;
+            min-height: 100vh;
+        }
+
+        .navbar-brand {
+            font-weight: 700;
+            color: var(--foodpanda-pink) !important;
+            font-size: 1.5rem;
+        }
+
+        .nav-link.active {
+            color: var(--foodpanda-pink) !important;
+            font-weight: 600;
+        }
+
+        .page-container {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .page-container.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* Home Page */
+        .hero-section {
+            background: linear-gradient(135deg, var(--foodpanda-pink), #ff4081);
+            color: white;
+            border-radius: 20px;
+            padding: 40px;
+            margin-bottom: 30px;
+        }
+
+        .hero-section-ride {
+            background: linear-gradient(135deg, var(--ride-blue), #00b4db);
+            color: white;
+            border-radius: 20px;
+            padding: 40px;
+            margin-bottom: 30px;
+        }
+
+        .feature-card {
+            border: none;
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            transition: transform 0.3s;
+            height: 100%;
+            background: white;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.1);
+        }
+
+        .feature-icon {
+            font-size: 3rem;
+            margin-bottom: 20px;
+        }
+
+        .feature-icon.food {
+            color: var(--foodpanda-pink);
+        }
+
+        .feature-icon.ride {
+            color: var(--ride-blue);
+        }
+
+        /* Timeline Styles */
+        .timeline-container {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            margin-bottom: 30px;
+        }
+
+        .timeline {
+            display: flex;
+            justify-content: space-between;
+            position: relative;
+            margin: 30px 0;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            top: 25px;
+            left: 5%;
+            right: 5%;
+            height: 6px;
+            background: #e9ecef;
+            border-radius: 3px;
+            z-index: 1;
+        }
+
+        .timeline-progress {
+            position: absolute;
+            top: 25px;
+            left: 5%;
+            height: 6px;
+            background: var(--foodpanda-green);
+            border-radius: 3px;
+            z-index: 2;
+            transition: width 0.5s ease;
+        }
+
+        .ride-timeline-progress {
+            background: var(--ride-blue);
+        }
+
+        .timeline-step {
+            text-align: center;
+            position: relative;
+            z-index: 3;
+            flex: 1;
+        }
+
+        .step-icon {
+            width: 56px;
+            height: 56px;
+            background: white;
+            border: 4px solid #e9ecef;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 10px;
+            font-size: 20px;
+            color: #adb5bd;
+            transition: all 0.4s ease;
+        }
+
+        .step-icon.active {
+            border-color: var(--foodpanda-green);
+            background: var(--foodpanda-green);
+            color: white;
+            transform: scale(1.1);
+            box-shadow: 0 5px 15px rgba(0, 177, 79, 0.3);
+        }
+
+        .ride-step-icon.active {
+            border-color: var(--ride-blue);
+            background: var(--ride-blue);
+            box-shadow: 0 5px 15px rgba(0, 123, 255, 0.3);
+        }
+
+        .step-icon.completed {
+            border-color: var(--foodpanda-green);
+            background: white;
+            color: var(--foodpanda-green);
+        }
+
+        .ride-step-icon.completed {
+            border-color: var(--ride-blue);
+            color: var(--ride-blue);
+        }
+
+        /* Product Cards */
+        .product-card {
+            border: none;
+            border-radius: 12px;
+            overflow: hidden;
+            transition: transform 0.3s, box-shadow 0.3s;
+            height: 100%;
+            background: white;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.15);
+        }
+
+        .product-card img {
+            height: 180px;
+            object-fit: cover;
+        }
+
+        .product-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 2;
+        }
+
+        .stock-badge {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            z-index: 2;
+        }
+
+        /* Ride Sharing Styles */
+        .ride-type-card {
+            border: 2px solid #dee2e6;
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s;
+            cursor: pointer;
+            background: white;
+            height: 100%;
+        }
+
+        .ride-type-card:hover {
+            border-color: var(--ride-blue);
+            transform: translateY(-5px);
+        }
+
+        .ride-type-card.selected {
+            border-color: var(--ride-blue);
+            background-color: rgba(0, 123, 255, 0.05);
+        }
+
+        .ride-icon {
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+            color: var(--ride-blue);
+        }
+
+        .ride-price {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--ride-blue);
+        }
+
+        .rider-card {
+            border: 1px solid #dee2e6;
+            border-left: 4px solid var(--ride-blue);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            background: white;
+            transition: transform 0.2s;
+        }
+
+        .rider-card:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .rider-card.selected {
+            background: rgba(0, 123, 255, 0.1);
+            border-color: var(--ride-blue);
+        }
+
+        .rider-rating {
+            color: #ffc107;
+        }
+
+        /* Ride Status Colors */
+        .ride-status-badge {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.8rem;
+        }
+
+        .status-requested {
+            background-color: #ffc107;
+            color: #212529;
+        }
+
+        .status-accepted {
+            background-color: #17a2b8;
+            color: white;
+        }
+
+        .status-arriving {
+            background-color: #007bff;
+            color: white;
+        }
+
+        .status-riding {
+            background-color: #28a745;
+            color: white;
+        }
+
+        .status-completed {
+            background-color: #6c757d;
+            color: white;
+        }
+
+        .status-cancelled {
+            background-color: #dc3545;
+            color: white;
+        }
+
+        /* Order Status Colors */
+        .status-confirmed {
+            background: linear-gradient(135deg, #FF6B6B, #FF8E8E) !important;
+            color: white !important;
+        }
+
+        .status-preparing {
+            background: linear-gradient(135deg, #FFA500, #FFB732) !important;
+            color: white !important;
+        }
+
+        .status-ready {
+            background: linear-gradient(135deg, #36D1DC, #5B86E5) !important;
+            color: white !important;
+        }
+
+        .status-on-the-way {
+            background: linear-gradient(135deg, #667eea, #764ba2) !important;
+            color: white !important;
+        }
+
+        .status-delivered {
+            background: linear-gradient(135deg, #00b09b, #96c93d) !important;
+            color: white !important;
+        }
+
+        /* Buttons */
+        .btn-foodpanda {
+            background-color: var(--foodpanda-pink);
+            color: white;
+            border: none;
+        }
+
+        .btn-foodpanda:hover {
+            background-color: #c00e5a;
+            color: white;
+        }
+
+        .btn-foodpanda-green {
+            background-color: var(--foodpanda-green);
+            color: white;
+            border: none;
+        }
+
+        .btn-foodpanda-green:hover {
+            background-color: #009c43;
+            color: white;
+        }
+
+        .btn-ride-blue {
+            background-color: var(--ride-blue);
+            color: white;
+            border: none;
+        }
+
+        .btn-ride-blue:hover {
+            background-color: #0056b3;
+            color: white;
+        }
+
+        /* Connection Status */
+        .connection-status {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+
+        .toast-container-custom {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            z-index: 1000;
+            min-width: 300px;
+        }
+
+        /* Chat Widget */
+        .chat-widget {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+
+        .chat-button {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: var(--foodpanda-pink);
+            color: white;
+            border: none;
+            box-shadow: 0 5px 15px rgba(215, 15, 100, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+        .chat-button:hover {
+            transform: scale(1.1);
+            background: #c00e5a;
+        }
+
+        .chat-modal {
+            position: fixed;
+            bottom: 90px;
+            right: 20px;
+            width: 350px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            z-index: 1001;
+            display: none;
+        }
+
+        .chat-header {
+            background: var(--foodpanda-pink);
+            color: white;
+            padding: 15px;
+            border-radius: 15px 15px 0 0;
+        }
+
+        .chat-body {
+            height: 300px;
+            overflow-y: auto;
+            padding: 15px;
+        }
+
+        .chat-message {
+            margin-bottom: 10px;
+            padding: 10px 15px;
+            border-radius: 18px;
+            max-width: 80%;
+            word-wrap: break-word;
+        }
+
+        .chat-message.sent {
+            background: #e3f2fd;
+            margin-left: auto;
+            border-radius: 18px 18px 4px 18px;
+        }
+
+        .chat-message.received {
+            background: #f1f1f1;
+            margin-right: auto;
+            border-radius: 18px 18px 18px 4px;
+        }
+
+        .chat-input-container {
+            border-top: 1px solid #dee2e6;
+            padding: 15px;
+        }
+
+        /* Notification Badges */
+        .notification-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #ff4757;
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        /* Cart Sidebar */
+        .cart-sidebar {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            position: sticky;
+            top: 90px;
+        }
+
+        .cart-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px dashed #eee;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .empty-state i {
+            font-size: 48px;
+            color: #dee2e6;
+            margin-bottom: 15px;
+        }
+
+        /* Product Stock Status */
+        .stock-high {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .stock-low {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .stock-out {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        /* Order Card */
+        .order-card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            margin-bottom: 20px;
+            transition: transform 0.3s;
+        }
+
+        .order-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.12);
+        }
+
+        /* Ride History */
+        .ride-history-card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            margin-bottom: 20px;
+            transition: transform 0.3s;
+        }
+
+        .ride-history-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.12);
+        }
+
+        .distance-badge {
+            background: var(--ride-blue);
+            color: white;
+            padding: 3px 10px;
+            border-radius: 10px;
+            font-size: 0.8rem;
+        }
+
+        /* Service Tabs */
+        .service-tabs .nav-link {
+            border: none;
+            font-weight: 600;
+            color: #6c757d;
+        }
+
+        .service-tabs .nav-link.active {
+            color: var(--foodpanda-pink);
+            border-bottom: 3px solid var(--foodpanda-pink);
+        }
+
+        .service-tabs .nav-link.ride-active {
+            color: var(--ride-blue);
+            border-bottom: 3px solid var(--ride-blue);
+        }
+    </style>
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="navbar navbar-expand-lg navbar-light bg-white fixed-top shadow-sm">
+    <div class="container-fluid">
+        <a class="navbar-brand fw-bold" href="#" onclick="showPage('home')">
+            <i class="fas fa-utensils me-2"></i>FoodPanda+
+        </a>
+
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navbarContent">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                <li class="nav-item">
+                    <a class="nav-link active" href="#" onclick="showPage('home')">
+                        <i class="fas fa-home me-1"></i>Home
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#" onclick="showPage('menu')">
+                        <i class="fas fa-utensils me-1"></i>Food Menu
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#" onclick="showPage('ride')">
+                        <i class="fas fa-motorcycle me-1"></i>Ride Sharing
+                        <span id="rideNotification" class="notification-badge" style="display: none;">0</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#" onclick="showPage('myorders')">
+                        <i class="fas fa-history me-1"></i>My Orders
+                        <span id="orderNotification" class="notification-badge" style="display: none;">0</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#" onclick="showPage('myrides')">
+                        <i class="fas fa-biking me-1"></i>My Rides
+                    </a>
+                </li>
+            </ul>
+
+            <div class="d-flex align-items-center">
+                <div class="position-relative me-3" onclick="showPage('cart')">
+                    <i class="fas fa-shopping-cart fa-lg text-primary"></i>
+                    <span id="cartCount" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">0</span>
+                </div>
+
+                <div class="dropdown">
+                    <button class="btn btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                        <i class="fas fa-user me-1"></i>
+                        <span id="navUserName">Guest</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="#" onclick="showPage('profile')">
+                            <i class="fas fa-user-circle me-2"></i> My Profile
+                        </a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="#" onclick="login()">
+                            <i class="fas fa-sign-in-alt me-2"></i> Login
+                        </a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<!-- Connection Status -->
+<div class="connection-status">
+    <span id="connectionStatus" class="badge bg-secondary p-2">
+        <i class="fas fa-wifi-slash me-1"></i> Disconnected
+    </span>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container-custom" id="toastContainer"></div>
+
+<!-- Chat Widget -->
+<div class="chat-widget">
+    <button class="chat-button" onclick="toggleChat()">
+        <i class="fas fa-comments"></i>
+        <span id="chatNotificationBadge" class="notification-badge" style="display: none;"></span>
+    </button>
+    <div class="chat-modal" id="chatModal">
+        <div class="chat-header">
+            <h6 class="mb-0">
+                <i class="fas fa-headset me-2"></i> Live Support
+                <span class="badge bg-success float-end" id="chatStatus">Online</span>
+            </h6>
+        </div>
+        <div class="chat-body" id="chatMessages">
+            <div class="text-center text-muted py-4">
+                <i class="fas fa-comments fa-2x mb-3"></i>
+                <p>Start a conversation with our support team</p>
+            </div>
+        </div>
+        <div class="chat-input-container">
+            <div class="input-group">
+                <input type="text" class="form-control" id="chatInput" placeholder="Type your message...">
+                <button class="btn btn-foodpanda" onclick="sendChatMessage()">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Home Page -->
+<div id="home-page" class="page-container active">
+    <div class="container py-4">
+        <div class="hero-section">
+            <div class="row align-items-center">
+                <div class="col-lg-8">
+                    <h1 class="display-4 fw-bold mb-3">Food Delivery & Ride Sharing</h1>
+                    <p class="lead mb-4">Get delicious food delivered or book a ride - all in one app!</p>
+                    <div class="d-flex gap-3">
+                        <button class="btn btn-light btn-lg fw-bold" onclick="showPage('menu')">
+                            <i class="fas fa-utensils me-2"></i>Order Food
+                        </button>
+                        <button class="btn btn-light btn-lg fw-bold" onclick="showPage('ride')">
+                            <i class="fas fa-motorcycle me-2"></i>Book Ride
+                        </button>
+                    </div>
+                </div>
+                <div class="col-lg-4 text-center">
+                    <img src="https://cdn-icons-png.flaticon.com/512/3082/3082383.png"
+                         alt="Food Delivery" class="img-fluid" style="max-height: 250px;">
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4 mb-5">
+            <div class="col-md-3">
+                <div class="feature-card">
+                    <div class="feature-icon food">
+                        <i class="fas fa-bolt"></i>
+                    </div>
+                    <h4>Fast Delivery</h4>
+                    <p class="text-muted">Food delivered in 30 minutes</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="feature-card">
+                    <div class="feature-icon ride">
+                        <i class="fas fa-motorcycle"></i>
+                    </div>
+                    <h4>Quick Rides</h4>
+                    <p class="text-muted">Riders arrive within 5 minutes</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="feature-card">
+                    <div class="feature-icon food">
+                        <i class="fas fa-utensils"></i>
+                    </div>
+                    <h4>Fresh Food</h4>
+                    <p class="text-muted">Quality food from best restaurants</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="feature-card">
+                    <div class="feature-icon ride">
+                        <i class="fas fa-headset"></i>
+                    </div>
+                    <h4>24/7 Support</h4>
+                    <p class="text-muted">Always here to help you</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Popular Items -->
+        <h2 class="mb-4">Popular Food Items</h2>
+        <div class="row row-cols-1 row-cols-md-3 g-4" id="popularItems">
+            <!-- Popular items will be loaded here -->
+        </div>
+    </div>
+</div>
+
+<!-- Menu Page -->
+<div id="menu-page" class="page-container">
+    <div class="container py-4">
+        <div class="row">
+            <div class="col-lg-8 mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2><i class="fas fa-utensils me-2"></i>Our Menu</h2>
+                    <div class="w-25">
+                        <input type="text" class="form-control" id="searchMenu" placeholder="Search items..." onkeyup="searchProducts()">
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <div class="category-nav d-flex overflow-auto pb-2">
+                        <button class="btn btn-outline-secondary me-2 active" onclick="filterByCategory('all')">All</button>
+                        <button class="btn btn-outline-secondary me-2" onclick="filterByCategory('Burger')">Burgers</button>
+                        <button class="btn btn-outline-secondary me-2" onclick="filterByCategory('Pizza')">Pizza</button>
+                        <button class="btn btn-outline-secondary me-2" onclick="filterByCategory('Rice')">Rice</button>
+                        <button class="btn btn-outline-secondary me-2" onclick="filterByCategory('Chicken')">Chicken</button>
+                        <button class="btn btn-outline-secondary me-2" onclick="filterByCategory('Dessert')">Desserts</button>
+                        <button class="btn btn-outline-secondary me-2" onclick="filterByCategory('Snacks')">Snacks</button>
+                        <button class="btn btn-outline-secondary me-2" onclick="filterByCategory('Drinks')">Drinks</button>
+                    </div>
+                </div>
+
+                <div class="row row-cols-1 row-cols-md-2 g-4" id="productList">
+                    <!-- Products will be loaded here -->
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="cart-sidebar">
+                    <h5 class="d-flex align-items-center mb-3">
+                        <i class="fas fa-shopping-cart me-2"></i>Your Cart
+                        <span id="cartCountBadge" class="badge bg-danger ms-2">0</span>
+                    </h5>
+                    <div id="cartItems" class="mb-3" style="min-height: 200px;">
+                        <div class="empty-state">
+                            <i class="fas fa-shopping-cart"></i>
+                            <h5>Your cart is empty</h5>
+                            <p class="text-muted">Add some delicious food items to get started!</p>
+                        </div>
+                    </div>
+
+                    <div id="cartSummary" style="display: none;">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Subtotal:</span>
+                            <span id="cartSubtotal">৳0.00</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Delivery Charge:</span>
+                            <span id="deliveryCharge">৳50.00</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-3">
+                            <span>Tax (7.5%):</span>
+                            <span id="taxAmount">৳0.00</span>
+                        </div>
+                        <div class="d-flex justify-content-between border-top pt-3">
+                            <strong>Total:</strong>
+                            <strong id="cartTotal" class="text-success">৳0.00</strong>
+                        </div>
+                    </div>
+
+                    <button onclick="showCheckoutPage()" class="btn btn-foodpanda-green w-100 mt-3 py-2" id="placeOrderBtn" disabled>
+                        <i class="fas fa-check-circle me-2"></i>Place Order
+                    </button>
+                    <button onclick="clearCart()" class="btn btn-outline-danger w-100 mt-2 py-2">
+                        <i class="fas fa-trash me-2"></i>Clear Cart
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Ride Sharing Page -->
+<div id="ride-page" class="page-container">
+    <div class="container py-4">
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0"><i class="fas fa-motorcycle me-2"></i> Book a Ride</h5>
+                    </div>
+                    <div class="card-body">
+                        <!-- Location Inputs -->
+                        <div class="row mb-4">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">
+                                    <i class="fas fa-map-marker-alt text-danger me-2"></i>Pickup Location
+                                </label>
+                                <div class="input-group">
+                                    <input type="text" class="form-control" id="pickupLocation" placeholder="Enter your pickup address">
+                                    <button class="btn btn-outline-secondary" onclick="useCurrentLocation()">
+                                        <i class="fas fa-location-arrow"></i>
+                                    </button>
+                                </div>
+                                <small class="text-muted">Where do you want to be picked up?</small>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">
+                                    <i class="fas fa-flag-checkered text-success me-2"></i>Destination
+                                </label>
+                                <input type="text" class="form-control" id="destination" placeholder="Where do you want to go?">
+                                <small class="text-muted">Your final destination</small>
+                            </div>
+                        </div>
+
+                        <!-- Map Placeholder -->
+                        <div class="card mb-4">
+                            <div class="card-body text-center py-5">
+                                <i class="fas fa-map-marked-alt fa-3x mb-3 text-muted"></i>
+                                <h5>Route Map</h5>
+                                <p class="text-muted">Enter locations to see the route</p>
+                            </div>
+                        </div>
+
+                        <!-- Ride Type Selection -->
+                        <h6 class="mb-3"><i class="fas fa-car me-2"></i>Select Ride Type</h6>
+                        <div class="row mb-4" id="rideTypes">
+                            <div class="col-md-4 mb-3">
+                                <div class="ride-type-card" onclick="selectRideType('bike')" id="rideTypeBike">
+                                    <div class="ride-icon text-warning">
+                                        <i class="fas fa-motorcycle"></i>
+                                    </div>
+                                    <h5>Bike</h5>
+                                    <p class="text-muted small">Single rider</p>
+                                    <div class="ride-price">৳80</div>
+                                    <small class="text-muted">Base fare</small>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <div class="ride-type-card" onclick="selectRideType('car')" id="rideTypeCar">
+                                    <div class="ride-icon text-primary">
+                                        <i class="fas fa-car"></i>
+                                    </div>
+                                    <h5>Car</h5>
+                                    <p class="text-muted small">Up to 4 riders</p>
+                                    <div class="ride-price">৳200</div>
+                                    <small class="text-muted">Base fare</small>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <div class="ride-type-card" onclick="selectRideType('premium')" id="rideTypePremium">
+                                    <div class="ride-icon text-success">
+                                        <i class="fas fa-car-side"></i>
+                                    </div>
+                                    <h5>Premium</h5>
+                                    <p class="text-muted small">Comfort & Luxury</p>
+                                    <div class="ride-price">৳350</div>
+                                    <small class="text-muted">Base fare</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Available Riders -->
+                        <div id="availableRidersSection" style="display: none;">
+                            <h6 class="mb-3"><i class="fas fa-users me-2"></i>Available Riders</h6>
+                            <div id="availableRiders">
+                                <!-- Riders will be loaded here -->
+                            </div>
+                        </div>
+
+                        <!-- Request Ride Button -->
+                        <div class="d-grid">
+                            <button class="btn btn-ride-blue btn-lg" id="requestRideBtn" onclick="requestRide()" disabled>
+                                <i class="fas fa-search me-2"></i> Find Available Riders
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ride History -->
+                <div class="card shadow-sm">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-history me-2"></i> Recent Rides</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="rideHistory">
+                            <div class="empty-state">
+                                <i class="fas fa-motorcycle"></i>
+                                <h5>No recent rides</h5>
+                                <p class="text-muted">Your ride history will appear here</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <!-- Ride Summary -->
+                <div class="cart-sidebar">
+                    <h5 class="d-flex align-items-center mb-3">
+                        <i class="fas fa-receipt me-2"></i>Ride Summary
+                    </h5>
+
+                    <div id="rideDetails" class="mb-3" style="min-height: 200px;">
+                        <div class="empty-state">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <h5>No ride details</h5>
+                            <p class="text-muted">Enter pickup and destination to see fare estimate</p>
+                        </div>
+                    </div>
+
+                    <div id="rideSummary" style="display: none;">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Base Fare:</span>
+                            <span id="baseFare">৳0.00</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Distance Charge:</span>
+                            <span id="distanceCharge">৳0.00</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Time Charge:</span>
+                            <span id="timeCharge">৳0.00</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Service Fee:</span>
+                            <span id="serviceFee">৳0.00</span>
+                        </div>
+                        <div class="d-flex justify-content-between border-top pt-3">
+                            <strong>Total Estimated Fare:</strong>
+                            <strong id="totalFare" class="text-primary">৳0.00</strong>
+                        </div>
+                        <small class="text-muted d-block mt-2">
+                            <i class="fas fa-info-circle me-1"></i> Final fare may vary based on actual route and time
+                        </small>
+                    </div>
+
+                    <div class="mt-4" id="activeRideActions" style="display: none;">
+                        <button class="btn btn-success w-100 mb-2" onclick="showPage('ridestatus')">
+                            <i class="fas fa-map-marker-alt me-2"></i> Track Ride
+                        </button>
+                        <button class="btn btn-danger w-100" onclick="cancelRide()">
+                            <i class="fas fa-times me-2"></i> Cancel Ride
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Safety Tips -->
+                <div class="card mt-4">
+                    <div class="card-header bg-light">
+                        <h6 class="mb-0"><i class="fas fa-shield-alt me-2"></i> Safety Tips</h6>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-unstyled mb-0">
+                            <li class="mb-2">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                <small>Verify rider details before boarding</small>
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                <small>Share ride details with friends/family</small>
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                <small>Wear helmet for bike rides</small>
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                <small>Check estimated fare before confirming</small>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Profile Page -->
+<div id="profile-page" class="page-container">
+    <div class="container py-4">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        <div class="text-center mb-4">
+                            <img src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png"
+                                 class="rounded-circle" width="100" height="100" id="profileImage">
+                            <h4 id="userName" class="mt-3">Guest User</h4>
+                            <p class="text-muted" id="userEmail">Not logged in</p>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Full Name *</label>
+                                <input type="text" class="form-control" id="profileName">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Email Address</label>
+                                <input type="email" class="form-control" id="profileEmail">
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Phone Number *</label>
+                                <input type="tel" class="form-control" id="profilePhone">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Address *</label>
+                            <textarea class="form-control" id="profileAddress" rows="3"></textarea>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-foodpanda" onclick="saveProfile()">
+                                <i class="fas fa-save me-2"></i> Save Profile
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- My Orders Page -->
+<div id="myorders-page" class="page-container">
+    <div class="container py-4">
+        <h2 class="mb-4"><i class="fas fa-history me-2"></i>My Orders</h2>
+
+        <ul class="nav nav-tabs mb-4" id="orderTabs">
+            <li class="nav-item">
+                <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#activeOrders">
+                    Active Orders
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#pastOrders">
+                    Past Orders
+                </button>
+            </li>
+        </ul>
+
+        <div class="tab-content">
+            <div class="tab-pane fade show active" id="activeOrders">
+                <div id="activeOrdersList">
+                    <div class="empty-state">
+                        <i class="fas fa-shopping-bag"></i>
+                        <h5>No active orders</h5>
+                        <p class="text-muted">You don't have any active orders right now</p>
+                        <button class="btn btn-foodpanda" onclick="showPage('menu')">
+                            <i class="fas fa-utensils me-2"></i>Order Now
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="pastOrders">
+                <div id="pastOrdersList">
+                    <div class="empty-state">
+                        <i class="fas fa-clipboard-list"></i>
+                        <h5>No past orders</h5>
+                        <p class="text-muted">Your past orders will appear here</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- My Rides Page -->
+<div id="myrides-page" class="page-container">
+    <div class="container py-4">
+        <h2 class="mb-4"><i class="fas fa-biking me-2"></i>My Rides</h2>
+
+        <ul class="nav nav-tabs mb-4" id="rideTabs">
+            <li class="nav-item">
+                <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#activeRides">
+                    Active Rides
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#pastRides">
+                    Past Rides
+                </button>
+            </li>
+        </ul>
+
+        <div class="tab-content">
+            <div class="tab-pane fade show active" id="activeRides">
+                <div id="activeRidesList">
+                    <div class="empty-state">
+                        <i class="fas fa-motorcycle"></i>
+                        <h5>No active rides</h5>
+                        <p class="text-muted">You don't have any active rides right now</p>
+                        <button class="btn btn-ride-blue" onclick="showPage('ride')">
+                            <i class="fas fa-motorcycle me-2"></i>Book a Ride
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="pastRides">
+                <div id="pastRidesList">
+                    <div class="empty-state">
+                        <i class="fas fa-history"></i>
+                        <h5>No past rides</h5>
+                        <p class="text-muted">Your past rides will appear here</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Order Status Page -->
+<div id="orderstatus-page" class="page-container">
+    <div class="container py-4">
+        <div class="timeline-container">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 class="mb-0"><i class="fas fa-map-marker-alt me-2"></i>Current Order Status</h4>
+                <span id="currentOrderId" class="badge bg-primary">No active order</span>
+            </div>
+
+            <div class="timeline">
+                <div class="timeline-progress" id="timelineProgress" style="width: 0%;"></div>
+                <div class="timeline-step">
+                    <div class="step-icon completed" id="step1">
+                        <i class="fas fa-clipboard-check"></i>
+                    </div>
+                    <div class="step-label">Confirmed</div>
+                    <div class="step-time" id="time1">--:--</div>
+                </div>
+                <div class="timeline-step">
+                    <div class="step-icon" id="step2">
+                        <i class="fas fa-utensils"></i>
+                    </div>
+                    <div class="step-label">Preparing</div>
+                    <div class="step-time" id="time2">--:--</div>
+                </div>
+                <div class="timeline-step">
+                    <div class="step-icon" id="step3">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <div class="step-label">Ready</div>
+                    <div class="step-time" id="time3">--:--</div>
+                </div>
+                <div class="timeline-step">
+                    <div class="step-icon" id="step4">
+                        <i class="fas fa-motorcycle"></i>
+                    </div>
+                    <div class="step-label">On the way</div>
+                    <div class="step-time" id="time4">--:--</div>
+                </div>
+                <div class="timeline-step">
+                    <div class="step-icon" id="step5">
+                        <i class="fas fa-truck"></i>
+                    </div>
+                    <div class="step-label">Delivered</div>
+                    <div class="step-time" id="time5">--:--</div>
+                </div>
+            </div>
+
+            <div id="riderInfo" class="mt-4" style="display: none;">
+                <h5><i class="fas fa-motorcycle me-2"></i>Rider Information</h5>
+                <div class="alert alert-info">
+                    <div class="row align-items-center">
+                        <div class="col-md-3 text-center">
+                            <img src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png"
+                                 class="rounded-circle"
+                                 style="width: 80px; height: 80px; object-fit: cover; border: 3px solid white;">
+                        </div>
+                        <div class="col-md-9">
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <h6 class="mb-1">Rider Name</h6>
+                                    <h5 id="riderName">John Doe</h5>
+                                </div>
+                                <div class="col-md-4">
+                                    <h6 class="mb-1">Mobile</h6>
+                                    <h5 id="riderPhone">+880 17XX-XXXXXX</h5>
+                                </div>
+                                <div class="col-md-4">
+                                    <h6 class="mb-1">Estimated Time</h6>
+                                    <div class="text-success fw-bold" id="estimatedTime">25 min</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-4">
+                <h5><i class="fas fa-info-circle me-2"></i>Order Details</h5>
+                <div id="orderDetails" class="mt-3">
+                    <p class="text-muted text-center py-3">No order details available</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Ride Status Page -->
+<div id="ridestatus-page" class="page-container">
+    <div class="container py-4">
+        <div class="timeline-container">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 class="mb-0"><i class="fas fa-motorcycle me-2"></i>Ride Status</h4>
+                <div>
+                    <span id="currentRideId" class="badge bg-primary me-2">No active ride</span>
+                    <span id="rideStatusBadge" class="ride-status-badge status-requested">Requested</span>
+                </div>
+            </div>
+
+            <!-- Ride Timeline -->
+            <div class="timeline">
+                <div class="timeline-progress ride-timeline-progress" id="rideTimelineProgress" style="width: 0%;"></div>
+                <div class="timeline-step">
+                    <div class="step-icon ride-step-icon completed" id="rideStep1">
+                        <i class="fas fa-search"></i>
+                    </div>
+                    <div class="step-label">Requested</div>
+                    <div class="step-time" id="rideTime1">--:--</div>
+                </div>
+                <div class="timeline-step">
+                    <div class="step-icon ride-step-icon" id="rideStep2">
+                        <i class="fas fa-user-check"></i>
+                    </div>
+                    <div class="step-label">Accepted</div>
+                    <div class="step-time" id="rideTime2">--:--</div>
+                </div>
+                <div class="timeline-step">
+                    <div class="step-icon ride-step-icon" id="rideStep3">
+                        <i class="fas fa-motorcycle"></i>
+                    </div>
+                    <div class="step-label">Arriving</div>
+                    <div class="step-time" id="rideTime3">--:--</div>
+                </div>
+                <div class="timeline-step">
+                    <div class="step-icon ride-step-icon" id="rideStep4">
+                        <i class="fas fa-user-friends"></i>
+                    </div>
+                    <div class="step-label">On Ride</div>
+                    <div class="step-time" id="rideTime4">--:--</div>
+                </div>
+                <div class="timeline-step">
+                    <div class="step-icon ride-step-icon" id="rideStep5">
+                        <i class="fas fa-flag-checkered"></i>
+                    </div>
+                    <div class="step-label">Completed</div>
+                    <div class="step-time" id="rideTime5">--:--</div>
+                </div>
+            </div>
+
+            <!-- Rider Information -->
+            <div id="rideRiderInfo" class="mt-4" style="display: none;">
+                <h5><i class="fas fa-user me-2"></i>Your Rider</h5>
+                <div class="alert alert-info">
+                    <div class="row align-items-center">
+                        <div class="col-md-2 text-center">
+                            <img src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png"
+                                 class="rounded-circle"
+                                 style="width: 70px; height: 70px; object-fit: cover; border: 3px solid white;">
+                        </div>
+                        <div class="col-md-10">
+                            <div class="row">
+                                <div class="col-md-3">
+                                    <h6 class="mb-1">Rider Name</h6>
+                                    <h5 id="rideRiderName">John Doe</h5>
+                                </div>
+                                <div class="col-md-3">
+                                    <h6 class="mb-1">Mobile</h6>
+                                    <h5 id="rideRiderPhone">+880 17XX-XXXXXX</h5>
+                                </div>
+                                <div class="col-md-3">
+                                    <h6 class="mb-1">Vehicle</h6>
+                                    <div class="fw-bold" id="rideVehicle">Motorcycle</div>
+                                </div>
+                                <div class="col-md-3">
+                                    <h6 class="mb-1">ETA</h6>
+                                    <div class="text-success fw-bold" id="rideETA">5 min</div>
+                                </div>
+                            </div>
+                            <div class="row mt-2">
+                                <div class="col-md-12">
+                                    <div class="rider-rating">
+                                        <i class="fas fa-star"></i>
+                                        <i class="fas fa-star"></i>
+                                        <i class="fas fa-star"></i>
+                                        <i class="fas fa-star"></i>
+                                        <i class="fas fa-star-half-alt"></i>
+                                        <span class="ms-2">4.5 (120 rides)</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ride Details -->
+            <div class="mt-4">
+                <h5><i class="fas fa-info-circle me-2"></i>Ride Details</h5>
+                <div id="rideDetailsStatus" class="mt-3">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label text-muted">Pickup Location</label>
+                                <div class="fw-bold" id="ridePickupLocation">Not specified</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label text-muted">Destination</label>
+                                <div class="fw-bold" id="rideDestination">Not specified</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label text-muted">Ride Type</label>
+                                <div class="fw-bold" id="rideTypeInfo">Bike</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label text-muted">Distance</label>
+                                <div class="fw-bold" id="rideDistance">5.2 km</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label text-muted">Estimated Fare</label>
+                                <div class="fw-bold text-success" id="rideEstimatedFare">৳120</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="mt-4 d-flex gap-2" id="rideActionButtons">
+                <button class="btn btn-primary" onclick="callRider()" id="callRiderBtn" disabled>
+                    <i class="fas fa-phone me-2"></i> Call Rider
+                </button>
+                <button class="btn btn-success" onclick="shareRideDetails()">
+                    <i class="fas fa-share-alt me-2"></i> Share Ride
+                </button>
+                <button class="btn btn-danger" onclick="cancelRideFromStatus()" id="cancelRideBtn">
+                    <i class="fas fa-times me-2"></i> Cancel Ride
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Cart Page -->
+<div id="cart-page" class="page-container">
+    <div class="container py-4">
+        <h2 class="mb-4"><i class="fas fa-shopping-cart me-2"></i>Shopping Cart</h2>
+        <div class="row">
+            <div class="col-lg-8">
+                <div id="cartContent" style="min-height: 300px;">
+                    <!-- Cart content will be loaded here -->
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="cart-sidebar">
+                    <h5 class="mb-3">Order Summary</h5>
+                    <div id="orderSummary">
+                        <p class="text-muted small">No items in cart</p>
+                    </div>
+                    <button class="btn btn-foodpanda-green w-100 mt-3" onclick="showCheckoutPage()" id="checkoutBtn" disabled>
+                        <i class="fas fa-check-circle me-2"></i> Proceed to Checkout
+                    </button>
+                    <button class="btn btn-outline-secondary w-100 mt-2" onclick="showPage('menu')">
+                        <i class="fas fa-arrow-left me-2"></i> Continue Shopping
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Checkout Page -->
+<div id="checkout-page" class="page-container">
+    <div class="container py-4">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0"><i class="fas fa-shopping-bag me-2"></i> Checkout</h5>
+                    </div>
+                    <div class="card-body">
+                        <!-- Order Review -->
+                        <div class="mb-4">
+                            <h6>Order Review</h6>
+                            <div class="table-responsive">
+                                <table class="table">
+                                    <thead>
+                                    <tr>
+                                        <th>Item</th>
+                                        <th>Price</th>
+                                        <th>Qty</th>
+                                        <th>Total</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody id="checkoutItems">
+                                    <!-- Items will load here -->
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="text-end">
+                                <p><strong>Total: <span id="checkoutTotal">৳0.00</span></strong></p>
+                            </div>
+                        </div>
+
+                        <!-- Delivery Details -->
+                        <h6 class="mb-3">Delivery Details</h6>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Full Name *</label>
+                                <input type="text" class="form-control" id="deliveryName" placeholder="Enter your name">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Phone Number *</label>
+                                <input type="tel" class="form-control" id="deliveryPhone" placeholder="01712345678">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Delivery Address *</label>
+                            <textarea class="form-control" id="deliveryAddress" rows="3" placeholder="House #, Road #, Area, City"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Delivery Instructions (Optional)</label>
+                            <textarea class="form-control" id="deliveryInstructions" rows="2" placeholder="Any special instructions for delivery"></textarea>
+                        </div>
+
+                        <!-- Payment Method -->
+                        <h6 class="mb-3">Payment Method</h6>
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="paymentMethod" id="cod" checked>
+                                <label class="form-check-label" for="cod">
+                                    <i class="fas fa-money-bill-wave me-2"></i> Cash on Delivery
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="paymentMethod" id="bkash">
+                                <label class="form-check-label" for="bkash">
+                                    <i class="fas fa-mobile-alt me-2"></i> bKash
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle me-2"></i>
+                            Delivery time: 30-45 minutes. You'll receive SMS updates.
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-success btn-lg" onclick="placeOrder()">
+                                <i class="fas fa-paper-plane me-2"></i> Place Order
+                            </button>
+                            <button class="btn btn-outline-secondary" onclick="showPage('cart')">
+                                <i class="fas fa-arrow-left me-2"></i> Back to Cart
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Global variables
+    let currentUser = null;
+    let cart = [];
+    let stompClient = null;
+    let isConnected = false;
+    let userOrders = [];
+    let products = [];
+    let currentPage = 'home';
+    let currentCategory = 'all';
+    let searchQuery = '';
+    let orderNotifications = 0;
+    let chatMessages = [];
+    let chatNotifications = 0;
+    let currentRider = null;
+    let isChatOpen = false;
+    let currentOrderId = null;
+
+    // Ride Sharing Variables
+    let availableRiders = [];
+    let userRides = [];
+    let currentRide = null;
+    let selectedRideType = null;
+    let rideNotifications = 0;
+    let rideStatusTimers = {};
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', function() {
+        loadUser();
+        loadCartFromStorage();
+        loadUserOrders();
+        loadProducts();
+        loadUserRides();
+        setupEventListeners();
+        setupRideSharing();
+
+        // Auto login for demo
+        setTimeout(() => {
+            if (!currentUser) {
+                autoLogin();
+            }
+        }, 1000);
+    });
+
+    function setupEventListeners() {
+        // Place order button in cart sidebar
+        document.getElementById('placeOrderBtn')?.addEventListener('click', function() {
+            showCheckoutPage();
+        });
+
+        // Ride location inputs
+        document.getElementById('pickupLocation')?.addEventListener('input', updateRideEstimate);
+        document.getElementById('destination')?.addEventListener('input', updateRideEstimate);
+    }
+
+    function setupRideSharing() {
+        // Initialize demo riders
+        availableRiders = getDemoRiders();
+
+        // Set default ride type
+        selectRideType('bike');
+    }
+
+    function getDemoRiders() {
+        return [
+            {
+                id: 'rider_001',
+                name: 'Kamal Ahmed',
+                phone: '+8801712345678',
+                vehicleType: 'Motorcycle',
+                vehicleNumber: 'DHA-METRO-1234',
+                rating: 4.7,
+                totalRides: 1245,
+                currentLocation: 'Gulshan 1',
+                distance: '1.2 km',
+                eta: '5 min',
+                available: true,
+                fareMultiplier: 1.0
+            },
+            {
+                id: 'rider_002',
+                name: 'Rahim Khan',
+                phone: '+8801712345679',
+                vehicleType: 'Car',
+                vehicleNumber: 'DHA-ABC-5678',
+                rating: 4.5,
+                totalRides: 890,
+                currentLocation: 'Banani',
+                distance: '2.1 km',
+                eta: '8 min',
+                available: true,
+                fareMultiplier: 2.5
+            },
+            {
+                id: 'rider_003',
+                name: 'Salam Mia',
+                phone: '+8801712345680',
+                vehicleType: 'Motorcycle',
+                vehicleNumber: 'DHA-XYZ-9012',
+                rating: 4.8,
+                totalRides: 1567,
+                currentLocation: 'Dhanmondi',
+                distance: '3.5 km',
+                eta: '12 min',
+                available: true,
+                fareMultiplier: 1.0
+            },
+            {
+                id: 'rider_004',
+                name: 'Karim Uddin',
+                phone: '+8801712345681',
+                vehicleType: 'Premium Car',
+                vehicleNumber: 'DHA-PRM-3456',
+                rating: 4.9,
+                totalRides: 678,
+                currentLocation: 'Uttara',
+                distance: '4.2 km',
+                eta: '15 min',
+                available: true,
+                fareMultiplier: 3.5
+            }
+        ];
+    }
+
+    // WebSocket Connection
+    function connectWebSocket() {
+        if (!currentUser) return;
+
+        const socket = new SockJS('/ws');
+        stompClient = Stomp.over(socket);
+        stompClient.debug = null; // Suppress debug logs
+
+        stompClient.connect({}, function(frame) {
+            console.log('✅ Connected to WebSocket');
+            isConnected = true;
+            updateConnectionStatus(true);
+
+            // Subscribe to order updates from admin & rider
+            stompClient.subscribe('/topic/order', function(message) {
+                try {
+                    const order = JSON.parse(message.body);
+                    console.log('📦 Order update received:', order);
+                    // Accept update if it belongs to this user
+                    const isUserOrder = (currentUser && order.userId === currentUser.id) ||
+                                        (currentOrderId && order.orderId === currentOrderId) ||
+                                        userOrders.some(o => o.orderId === order.orderId);
+                    if (isUserOrder) {
+                        handleOrderUpdate(order);
+                    }
+                } catch(e) {
+                    console.error('Error handling order update:', e);
+                }
+            });
+
+            // Subscribe to product updates from admin - re-fetch all products from API
+            stompClient.subscribe('/topic/products', function(message) {
+                try {
+                    const product = JSON.parse(message.body);
+                    console.log('🔄 Product update received:', product);
+                    // First update the single product immediately
+                    updateProductList(product);
+                    // Then re-fetch all active products from API to stay in sync
+                    fetch('/api/products/active')
+                        .then(res => res.json())
+                        .then(data => {
+                            if (data && data.length > 0) {
+                                products = data;
+                                renderProducts();
+                                loadPopularItems();
+                            }
+                        })
+                        .catch(err => console.error('Error re-fetching products:', err));
+                } catch(e) {
+                    console.error('Error handling product update:', e);
+                }
+            });
+
+            // Subscribe to chat messages
+            stompClient.subscribe('/topic/chat', function(message) {
+                try {
+                    const chat = JSON.parse(message.body);
+                    if (currentUser && (chat.userId === currentUser.id || chat.from === 'admin')) {
+                        handleChatMessage(chat);
+                    }
+                } catch(e) {}
+            });
+
+            // Subscribe to ride updates
+            stompClient.subscribe('/topic/ride', function(message) {
+                try {
+                    const rideUpdate = JSON.parse(message.body);
+                    console.log('🚗 Ride update received:', rideUpdate);
+                    if (currentUser && rideUpdate.userId === currentUser.id) {
+                        handleRideUpdate(rideUpdate);
+                    }
+                } catch(e) {}
+            });
+
+            // Subscribe to rider responses
+            stompClient.subscribe('/topic/rider/response', function(message) {
+                try {
+                    const response = JSON.parse(message.body);
+                    if (response.rideId && currentRide && currentRide.rideId === response.rideId) {
+                        handleRiderResponse(response);
+                    }
+                } catch(e) {}
+            });
+
+            // Start polling for order/product updates as fallback
+            startPolling();
+
+        }, function(error) {
+            console.error('❌ WebSocket error:', error);
+            isConnected = false;
+            updateConnectionStatus(false);
+            setTimeout(connectWebSocket, 5000);
+        });
+    }
+
+    let pollingInterval = null;
+    function startPolling() {
+        if (pollingInterval) clearInterval(pollingInterval);
+        // Poll for order updates every 10 seconds as fallback
+        pollingInterval = setInterval(() => {
+            if (!currentUser) return;
+            // Poll user's orders from API
+            fetch('/api/orders/user/' + currentUser.id)
+                .then(res => res.json())
+                .then(serverOrders => {
+                    if (!serverOrders || serverOrders.length === 0) return;
+                    let hasChanges = false;
+                    serverOrders.forEach(serverOrder => {
+                        const localOrder = userOrders.find(o => o.orderId === serverOrder.orderId);
+                        if (!localOrder || localOrder.status !== serverOrder.status ||
+                            localOrder.riderName !== serverOrder.riderName) {
+                            // Status changed - update silently
+                            const idx = userOrders.findIndex(o => o.orderId === serverOrder.orderId);
+                            if (idx !== -1) {
+                                userOrders[idx] = { ...userOrders[idx], ...serverOrder };
+                            } else {
+                                userOrders.unshift(serverOrder);
+                            }
+                            hasChanges = true;
+                            // Update UI for current tracked order
+                            if (currentOrderId === serverOrder.orderId) {
+                                updateOrderStatusUI(serverOrder);
+                            }
+                        }
+                    });
+                    if (hasChanges) {
+                        saveOrders();
+                        if (currentPage === 'myorders') loadOrders();
+                    }
+                })
+                .catch(() => {});
+
+            // Poll for active products every 30 seconds
+        }, 10000);
+    }
+
+    function updateConnectionStatus(connected) {
+        const statusElement = document.getElementById('connectionStatus');
+        if (connected) {
+            statusElement.className = 'badge bg-success p-2';
+            statusElement.innerHTML = '<i class="fas fa-wifi me-1"></i> Connected';
+        } else {
+            statusElement.className = 'badge bg-danger p-2';
+            statusElement.innerHTML = '<i class="fas fa-wifi-slash me-1"></i> Disconnected';
+        }
+    }
+
+    // User Management
+    function loadUser() {
+        const savedUser = localStorage.getItem('foodpanda_user');
+        if (savedUser) {
+            currentUser = JSON.parse(savedUser);
+            updateUserUI();
+        }
+    }
+
+    function updateUserUI() {
+        const navUserName = document.getElementById('navUserName');
+
+        if (currentUser) {
+            navUserName.textContent = currentUser.name || 'User';
+
+            if (document.getElementById('userName')) {
+                document.getElementById('userName').textContent = currentUser.name || 'Guest User';
+                document.getElementById('userEmail').textContent = currentUser.email || 'Not logged in';
+                document.getElementById('profileName').value = currentUser.name || '';
+                document.getElementById('profileEmail').value = currentUser.email || '';
+                document.getElementById('profilePhone').value = currentUser.phone || '';
+                document.getElementById('profileAddress').value = currentUser.address || '';
+            }
+
+            // Connect WebSocket when user is logged in
+            connectWebSocket();
+        } else {
+            navUserName.textContent = 'Guest';
+
+            if (document.getElementById('userName')) {
+                document.getElementById('userName').textContent = 'Guest User';
+                document.getElementById('userEmail').textContent = 'Not logged in';
+            }
+        }
+    }
+
+    function autoLogin() {
+        currentUser = {
+            id: 'user_' + Date.now(),
+            name: 'Demo User',
+            phone: '+8801712345678',
+            address: '123 Main Street, Dhaka',
+            email: 'demo@user.com'
+        };
+        localStorage.setItem('foodpanda_user', JSON.stringify(currentUser));
+        updateUserUI();
+    }
+
+    function login() {
+        if (currentUser) {
+            logout();
+            return;
+        }
+
+        const phone = prompt('Enter your phone number:');
+        if (!phone) return;
+
+        // Demo login - create user if doesn't exist
+        currentUser = {
+            id: 'user_' + Date.now(),
+            name: 'Customer ' + phone.slice(-4),
+            phone: phone,
+            address: '123 Street, City',
+            email: 'customer@example.com'
+        };
+
+        localStorage.setItem('foodpanda_user', JSON.stringify(currentUser));
+        updateUserUI();
+        loadUserOrders();
+        loadUserRides();
+
+        showToast(`Welcome ${currentUser.name}!`, 'success');
+    }
+
+    function logout() {
+        if (confirm('Are you sure you want to logout?')) {
+            currentUser = null;
+            cart = [];
+            userOrders = [];
+            userRides = [];
+            orderNotifications = 0;
+            chatMessages = [];
+            chatNotifications = 0;
+            rideNotifications = 0;
+            localStorage.removeItem('foodpanda_user');
+            updateUserUI();
+            updateCartDisplay();
+            updateOrderNotification();
+            updateRideNotification();
+            updateChatNotification();
+            showToast('Logged out successfully', 'info');
+            showPage('home');
+        }
+    }
+
+    function saveProfile() {
+        if (!currentUser) {
+            showToast('Please login first', 'warning');
+            login();
+            return;
+        }
+
+        const name = document.getElementById('profileName').value;
+        const email = document.getElementById('profileEmail').value;
+        const phone = document.getElementById('profilePhone').value;
+        const address = document.getElementById('profileAddress').value;
+
+        if (!name || !phone || !address) {
+            showToast('Name, phone and address are required', 'warning');
+            return;
+        }
+
+        currentUser.name = name;
+        currentUser.email = email;
+        currentUser.phone = phone;
+        currentUser.address = address;
+
+        localStorage.setItem('foodpanda_user', JSON.stringify(currentUser));
+        updateUserUI();
+        showToast('Profile updated successfully', 'success');
+    }
+
+    // Product Management
+    function loadProducts() {
+        fetch('/api/products')
+            .then(res => res.json())
+            .then(data => {
+                if (data && data.length > 0) {
+                    products = data;
+                } else {
+                    products = getDemoProducts();
+                }
+                renderProducts();
+                loadPopularItems();
+            })
+            .catch(err => {
+                console.error('Error fetching products from server:', err);
+                products = getDemoProducts();
+                renderProducts();
+                loadPopularItems();
+            });
+    }
+
+    function getDemoProducts() {
+        return [
+            {
+                id: '1',
+                name: 'Beef Burger',
+                price: 320,
+                category: 'Burger',
+                description: 'Juicy beef patty with fresh vegetables and special sauce',
+                image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=400&h=300&fit=crop',
+                rating: 4.5,
+                prepTime: '15-20 min',
+                stock: 100,
+                status: 'active'
+            },
+            {
+                id: '2',
+                name: 'Chicken Pizza',
+                price: 550,
+                category: 'Pizza',
+                description: 'Crispy pizza with chicken and cheese',
+                image: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=400&h=300&fit=crop',
+                rating: 4.3,
+                prepTime: '20-25 min',
+                stock: 50,
+                status: 'active'
+            },
+            {
+                id: '3',
+                name: 'Chicken Biryani',
+                price: 280,
+                category: 'Rice',
+                description: 'Spicy chicken biryani with raita',
+                image: 'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=400&h=300&fit=crop',
+                rating: 4.7,
+                prepTime: '25-30 min',
+                stock: 80,
+                status: 'active'
+            },
+            {
+                id: '4',
+                name: 'Fried Chicken',
+                price: 280,
+                category: 'Chicken',
+                description: 'Crispy fried chicken with special spices',
+                image: 'https://images.unsplash.com/photo-1626082895612-9e6d8e8c2b1c?w=400&h=300&fit=crop',
+                rating: 4.4,
+                prepTime: '20-25 min',
+                stock: 60,
+                status: 'active'
+            },
+            {
+                id: '5',
+                name: 'Chocolate Cake',
+                price: 180,
+                category: 'Dessert',
+                description: 'Rich chocolate cake with cream',
+                image: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=400&h=300&fit=crop',
+                rating: 4.8,
+                prepTime: '10-15 min',
+                stock: 40,
+                status: 'active'
+            },
+            {
+                id: '6',
+                name: 'French Fries',
+                price: 120,
+                category: 'Snacks',
+                description: 'Crispy golden fries with ketchup',
+                image: 'https://images.unsplash.com/photo-1630384060421-cb20d4e8f8da?w=400&h=300&fit=crop',
+                rating: 4.2,
+                prepTime: '10-15 min',
+                stock: 200,
+                status: 'active'
+            },
+            {
+                id: '7',
+                name: 'Fruits Drink',
+                price: 40,
+                category: 'Drinks',
+                description: 'Cold refreshing drink',
+                image: 'https://images.unsplash.com/photo-1551024709-8f23befc6f87?w=800&h=600&fit=crop',
+                rating: 4.0,
+                prepTime: '2-5 min',
+                stock: 150,
+                status: 'active'
+            },
+            {
+                id: '8',
+                name: 'BBQ Chicken Wings',
+                price: 350,
+                category: 'Chicken',
+                description: 'Spicy BBQ chicken wings',
+                image: 'https://images.unsplash.com/photo-1567620832903-9fc6debc209f?w=400&h=300&fit=crop',
+                rating: 4.6,
+                prepTime: '20-25 min',
+                stock: 30,
+                status: 'active'
+            }
+        ];
+    }
+
+    function loadPopularItems() {
+        const container = document.getElementById('popularItems');
+        if (!container) return;
+
+        container.innerHTML = '';
+
+        products.slice(0, 6).forEach(product => {
+            const isOutOfStock = product.stock <= 0;
+            const stockClass = isOutOfStock ? 'stock-out' :
+                product.stock < 10 ? 'stock-low' : 'stock-high';
+            const imgUrl = (product.image && product.image.trim() !== '') ? product.image : 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400&h=300&fit=crop';
+
+            container.innerHTML += `
+                <div class="col">
+                    <div class="product-card card h-100">
+                        <div class="position-relative">
+                            <img src="${imgUrl}" class="card-img-top" alt="${product.name}" onerror="this.src='https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400&h=300&fit=crop'">
+                            <span class="stock-badge badge ${stockClass}">
+                                ${isOutOfStock ? 'Out of Stock' : 'In Stock'}
+                            </span>
+                        </div>
+                        <div class="card-body">
+                            <h5 class="card-title">${product.name}</h5>
+                            <p class="card-text text-muted small">${product.description || ''}</p>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <h5 class="text-primary mb-0">৳${product.price}</h5>
+                                <button class="btn btn-sm btn-foodpanda" onclick="addToCart('${product.id}')" ${isOutOfStock ? 'disabled' : ''}>
+                                    <i class="fas fa-cart-plus me-1"></i>Add
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    function renderProducts() {
+        const container = document.getElementById('productList');
+        if (!container) return;
+
+        let filteredProducts = products;
+
+        // Apply category filter
+        if (currentCategory !== 'all') {
+            filteredProducts = filteredProducts.filter(p => p.category === currentCategory);
+        }
+
+        // Apply search filter
+        if (searchQuery) {
+            const query = searchQuery.toLowerCase();
+            filteredProducts = filteredProducts.filter(p =>
+                p.name.toLowerCase().includes(query) ||
+                p.description.toLowerCase().includes(query) ||
+                p.category.toLowerCase().includes(query)
+            );
+        }
+
+        if (filteredProducts.length === 0) {
+            container.innerHTML = `
+                <div class="col-12">
+                    <div class="empty-state">
+                        <i class="fas fa-search"></i>
+                        <h5>No products found</h5>
+                        <p class="text-muted">Try a different search or category</p>
+                    </div>
+                </div>
+            `;
+            return;
+        }
+
+        let html = '';
+        filteredProducts.forEach(product => {
+            const isOutOfStock = product.stock <= 0;
+            const stockClass = isOutOfStock ? 'stock-out' :
+                product.stock < 10 ? 'stock-low' : 'stock-high';
+            const stockText = isOutOfStock ? 'Out of Stock' :
+                product.stock < 10 ? `Low Stock (${product.stock})` : 'In Stock';
+
+            html += `
+                <div class="col">
+                    <div class="product-card card h-100">
+                        <div class="position-relative">
+                            <img src="${product.image}" class="card-img-top" alt="${product.name}">
+                            <span class="product-badge badge bg-warning">${product.category}</span>
+                            <span class="stock-badge badge ${stockClass}">
+                                ${stockText}
+                            </span>
+                        </div>
+                        <div class="card-body">
+                            <h5 class="card-title">${product.name}</h5>
+                            <p class="card-text text-muted small">${product.description}</p>
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div>
+                                    <span class="text-warning">
+                                        ${'★'.repeat(Math.floor(product.rating || 4))}${'☆'.repeat(5 - Math.floor(product.rating || 4))}
+                                    </span>
+                                    <small class="text-muted ms-2">${product.rating || 4.0}</small>
+                                </div>
+                                <small class="text-muted">
+                                    <i class="fas fa-clock me-1"></i>${product.prepTime}
+                                </small>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <h5 class="text-primary mb-0">৳${product.price}</h5>
+                                <button class="btn btn-sm btn-foodpanda" onclick="addToCart('${product.id}')" ${isOutOfStock ? 'disabled' : ''}>
+                                    <i class="fas fa-cart-plus me-1"></i>Add to Cart
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+
+        container.innerHTML = html;
+    }
+
+    function filterByCategory(category) {
+        currentCategory = category;
+
+        // Update active button
+        document.querySelectorAll('.category-nav button').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        event.target.classList.add('active');
+
+        renderProducts();
+    }
+
+    function searchProducts() {
+        searchQuery = document.getElementById('searchMenu').value;
+        renderProducts();
+    }
+
+    // This function updates products when admin sends updates via WebSocket
+    function updateProductList(product) {
+        if (!product || !product.id) return;
+        if (!product.image || product.image.trim() === '') {
+            product.image = 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400&h=300&fit=crop';
+        }
+
+        const index = products.findIndex(p => p.id === product.id);
+        const isNew = index === -1;
+
+        if (index !== -1) {
+            products[index] = product;
+        } else {
+            // Only add to list if product is active
+            if (product.status === 'active') {
+                products.unshift(product); // Add to beginning so it is immediately visible
+            }
+        }
+
+        // Re-render to reflect changes
+        renderProducts();
+        loadPopularItems();
+
+        // Show toast notification
+        if (isNew && product.status === 'active') {
+            showToast(`🎉 New Item Available: ${product.name} — ৳${product.price}`, 'success');
+        } else if (!isNew && product.status === 'active') {
+            showToast(`🔄 Menu Updated: ${product.name}`, 'info');
+        } else if (product.status !== 'active') {
+            showToast(`ℹ️ ${product.name} is temporarily unavailable`, 'warning');
+        }
+    }
+
+    // Cart Management
+    function addToCart(productId) {
+        if (!currentUser) {
+            showToast('Please login to add items to cart', 'warning');
+            login();
+            return;
+        }
+
+        const product = products.find(p => p.id === productId);
+        if (!product) {
+            showToast('Product not found', 'error');
+            return;
+        }
+
+        if (product.stock <= 0) {
+            showToast('Product is out of stock', 'warning');
+            return;
+        }
+
+        const existingItem = cart.find(item => item.id === productId);
+        if (existingItem) {
+            if (existingItem.quantity >= product.stock) {
+                showToast(`Only ${product.stock} items available`, 'warning');
+                return;
+            }
+            existingItem.quantity += 1;
+        } else {
+            cart.push({
+                id: product.id,
+                name: product.name,
+                price: product.price,
+                image: product.image,
+                quantity: 1,
+                maxStock: product.stock
+            });
+        }
+
+        updateCartDisplay();
+        showToast(`${product.name} added to cart`, 'success');
+        saveCart();
+    }
+
+    function updateCartDisplay() {
+        const cartCount = document.getElementById('cartCount');
+        const cartCountBadge = document.getElementById('cartCountBadge');
+        const cartItems = document.getElementById('cartItems');
+        const cartSummary = document.getElementById('cartSummary');
+        const placeOrderBtn = document.getElementById('placeOrderBtn');
+        const checkoutBtn = document.getElementById('checkoutBtn');
+        const cartContent = document.getElementById('cartContent');
+
+        if (cart.length === 0) {
+            cartCount.textContent = '0';
+            cartCountBadge.textContent = '0';
+            cartItems.innerHTML = `
+                <div class="empty-state">
+                    <i class="fas fa-shopping-cart"></i>
+                    <h5>Your cart is empty</h5>
+                    <p class="text-muted">Add some delicious food items to get started!</p>
+                </div>
+            `;
+            cartSummary.style.display = 'none';
+            if (placeOrderBtn) placeOrderBtn.disabled = true;
+            if (checkoutBtn) checkoutBtn.disabled = true;
+
+            if (cartContent) {
+                cartContent.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-shopping-cart"></i>
+                        <h5>Your cart is empty</h5>
+                        <p class="text-muted">Add some delicious food items to get started!</p>
+                        <button class="btn btn-foodpanda" onclick="showPage('menu')">
+                            <i class="fas fa-utensils me-2"></i> Browse Menu
+                        </button>
+                    </div>
+                `;
+            }
+            return;
+        }
+
+        let total = 0;
+        let itemCount = 0;
+        let itemsHtml = '';
+        let summaryHtml = '';
+
+        cart.forEach((item, index) => {
+            const itemTotal = item.price * item.quantity;
+            total += itemTotal;
+            itemCount += item.quantity;
+
+            itemsHtml += `
+                <div class="cart-item">
+                    <div class="d-flex align-items-center">
+                        <img src="${item.image}" style="width: 40px; height: 40px; object-fit: cover; border-radius: 8px;" class="me-2">
+                        <div>
+                            <div class="fw-semibold">${item.name}</div>
+                            <small class="text-muted">৳${item.price} each</small>
+                        </div>
+                    </div>
+                    <div>
+                        <strong>৳${itemTotal}</strong>
+                        <button class="btn btn-sm btn-outline-danger ms-2" onclick="removeFromCart(${index})">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            summaryHtml += `
+                <div class="d-flex justify-content-between mb-1">
+                    <span>${item.name} × ${item.quantity}</span>
+                    <span>৳${itemTotal}</span>
+                </div>
+            `;
+        });
+
+        // Calculate totals
+        const deliveryCharge = 50;
+        const tax = total * 0.015;
+        const grandTotal = total + deliveryCharge + tax;
+
+        cartCount.textContent = itemCount;
+        cartCountBadge.textContent = itemCount;
+        cartItems.innerHTML = itemsHtml;
+        cartSummary.style.display = 'block';
+
+        document.getElementById('cartSubtotal').textContent = '৳' + total.toFixed(2);
+        document.getElementById('deliveryCharge').textContent = '৳' + deliveryCharge.toFixed(2);
+        document.getElementById('taxAmount').textContent = '৳' + tax.toFixed(2);
+        document.getElementById('cartTotal').textContent = '৳' + grandTotal.toFixed(2);
+
+        if (document.getElementById('orderSummary')) {
+            document.getElementById('orderSummary').innerHTML = summaryHtml + `
+                <div class="d-flex justify-content-between border-top pt-2 mt-2">
+                    <strong>Total:</strong>
+                    <strong>৳${grandTotal.toFixed(2)}</strong>
+                </div>
+            `;
+        }
+
+        if (placeOrderBtn) placeOrderBtn.disabled = false;
+        if (checkoutBtn) checkoutBtn.disabled = false;
+
+        // Update cart page if active
+        if (currentPage === 'cart' && cartContent) {
+            let cartPageHtml = `
+                <div class="card shadow-sm">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-shopping-cart me-2"></i> Shopping Cart
+                            <span class="badge bg-light text-dark ms-2">${itemCount} items</span>
+                        </h5>
+                    </div>
+                    <div class="card-body">
+            `;
+
+            cart.forEach((item, index) => {
+                const itemTotal = item.price * item.quantity;
+                cartPageHtml += `
+                    <div class="cart-item">
+                        <div class="row align-items-center">
+                            <div class="col-2">
+                                <img src="${item.image}" class="img-fluid rounded" style="width: 60px; height: 60px; object-fit: cover;">
+                            </div>
+                            <div class="col-4">
+                                <h6 class="mb-1">${item.name}</h6>
+                                <small class="text-muted">৳${item.price} each</small>
+                            </div>
+                            <div class="col-3">
+                                <div class="input-group input-group-sm">
+                                    <button class="btn btn-outline-secondary" onclick="updateCartItem(${index}, -1)">
+                                        <i class="fas fa-minus"></i>
+                                    </button>
+                                    <input type="text" class="form-control text-center" value="${item.quantity}" readonly>
+                                    <button class="btn btn-outline-secondary" onclick="updateCartItem(${index}, 1)">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-2 text-end">
+                                <h6 class="mb-0 text-success">৳${itemTotal}</h6>
+                            </div>
+                            <div class="col-1 text-end">
+                                <button class="btn btn-sm btn-outline-danger" onclick="removeFromCart(${index})">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            cartPageHtml += `
+                        <div class="d-flex justify-content-between border-top pt-3 mt-3">
+                            <h5>Subtotal:</h5>
+                            <h5>৳${total.toFixed(2)}</h5>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span>Delivery Charge:</span>
+                            <span>৳${deliveryCharge.toFixed(2)}</span>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span>Tax (7.5%):</span>
+                            <span>৳${tax.toFixed(2)}</span>
+                        </div>
+                        <div class="d-flex justify-content-between border-top pt-2 mt-2">
+                            <h4>Total:</h4>
+                            <h4 class="text-success">৳${grandTotal.toFixed(2)}</h4>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            cartContent.innerHTML = cartPageHtml;
+        }
+    }
+
+    function updateCartItem(index, change) {
+        const item = cart[index];
+        const product = products.find(p => p.id === item.id);
+
+        if (!product) {
+            cart.splice(index, 1);
+            updateCartDisplay();
+            saveCart();
+            return;
+        }
+
+        item.quantity += change;
+
+        if (item.quantity <= 0) {
+            cart.splice(index, 1);
+        } else if (item.quantity > product.stock) {
+            item.quantity = product.stock;
+            showToast(`Only ${product.stock} items available`, 'warning');
+        }
+
+        updateCartDisplay();
+        saveCart();
+    }
+
+    function removeFromCart(index) {
+        const itemName = cart[index].name;
+        cart.splice(index, 1);
+        updateCartDisplay();
+        saveCart();
+        showToast(`${itemName} removed from cart`, 'warning');
+    }
+
+    function clearCart() {
+        if (cart.length === 0) return;
+
+        if (confirm('Clear all items from cart?')) {
+            cart = [];
+            updateCartDisplay();
+            saveCart();
+            showToast('Cart cleared', 'info');
+        }
+    }
+
+    function saveCart() {
+        localStorage.setItem('foodpanda_cart', JSON.stringify(cart));
+    }
+
+    function loadCartFromStorage() {
+        const savedCart = localStorage.getItem('foodpanda_cart');
+        if (savedCart) {
+            cart = JSON.parse(savedCart);
+            updateCartDisplay();
+        }
+    }
+
+    // Checkout Flow
+    function showCheckoutPage() {
+        if (!currentUser) {
+            showToast('Please login to checkout', 'warning');
+            login();
+            return;
+        }
+
+        if (cart.length === 0) {
+            showToast('Cart is empty', 'warning');
+            return;
+        }
+
+        // Update checkout display
+        const checkoutItems = document.getElementById('checkoutItems');
+        const checkoutTotal = document.getElementById('checkoutTotal');
+
+        let html = '';
+        let subtotal = 0;
+
+        cart.forEach(item => {
+            const itemTotal = item.price * item.quantity;
+            subtotal += itemTotal;
+
+            html += `
+                <tr>
+                    <td>${item.name}</td>
+                    <td>৳${item.price}</td>
+                    <td>${item.quantity}</td>
+                    <td>৳${itemTotal}</td>
+                </tr>
+            `;
+        });
+
+        const deliveryCharge = 50;
+        const tax = subtotal * 0.075;
+        const total = subtotal + deliveryCharge + tax;
+
+        checkoutItems.innerHTML = html;
+        checkoutTotal.textContent = '৳' + total.toFixed(2);
+
+        // Fill delivery info
+        document.getElementById('deliveryName').value = currentUser.name || '';
+        document.getElementById('deliveryPhone').value = currentUser.phone || '';
+        document.getElementById('deliveryAddress').value = currentUser.address || '';
+
+        showPage('checkout');
+    }
+
+    function placeOrder() {
+        if (!currentUser) {
+            showToast('Please login to place order', 'warning');
+            return;
+        }
+
+        const name = document.getElementById('deliveryName').value;
+        const phone = document.getElementById('deliveryPhone').value;
+        const address = document.getElementById('deliveryAddress').value;
+        const instructions = document.getElementById('deliveryInstructions').value;
+
+        if (!name || !phone || !address) {
+            showToast('Please fill all delivery details', 'warning');
+            return;
+        }
+
+        // Validate phone number
+        if (!phone.match(/^01[3-9]\d{8}$/)) {
+            showToast('Please enter a valid Bangladeshi phone number', 'warning');
+            return;
+        }
+
+        // Update user info
+        currentUser.name = name;
+        currentUser.phone = phone;
+        currentUser.address = address;
+        localStorage.setItem('foodpanda_user', JSON.stringify(currentUser));
+
+        // Get payment method
+        let paymentMethod = 'Cash on Delivery';
+        if (document.getElementById('bkash').checked) paymentMethod = 'bKash';
+
+        // Create order
+        const items = cart.map(item => `${item.name} (${item.quantity}x)`);
+        const itemDetails = [...cart];
+        const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+        const deliveryCharge = 50;
+        const tax = subtotal * 0.075;
+        const total = subtotal + deliveryCharge + tax;
+        const orderId = 'ORD' + Date.now() + Math.floor(Math.random() * 1000);
+
+        currentOrderId = orderId;
+
+        const order = {
+            orderId: orderId,
+            userId: currentUser.id,
+            userName: currentUser.name,
+            userPhone: phone,
+            items: items,
+            itemDetails: itemDetails,
+            subtotal: subtotal,
+            deliveryCharge: deliveryCharge,
+            tax: tax,
+            totalAmount: total,
+            status: 'Confirmed',
+            time: new Date().toLocaleTimeString(),
+            date: new Date().toLocaleDateString('en-CA'),
+            timestamp: Date.now(),
+            from: 'user',
+            address: address,
+            phone: phone,
+            instructions: instructions,
+            paymentMethod: paymentMethod,
+            paymentStatus: 'Pending',
+            riderId: null,
+            riderName: null,
+            riderPhone: null,
+            statusHistory: [
+                {
+                    status: 'Confirmed',
+                    time: new Date().toLocaleTimeString(),
+                    timestamp: Date.now()
+                }
+            ]
+        };
+
+        console.log('Sending order:', order);
+
+        // Send via WebSocket
+        if (stompClient && stompClient.connected) {
+            stompClient.send('/app/order/status', {}, JSON.stringify(order));
+
+            // Add to user orders
+            userOrders.unshift(order);
+            saveOrders();
+
+            // Clear cart
+            cart = [];
+            updateCartDisplay();
+            saveCart();
+
+            // Show success message
+            showToast(`Order placed successfully! Order ID: ${orderId}`, 'success');
+
+            // Update notification badge
+            orderNotifications++;
+            updateOrderNotification();
+
+            // Show order status page
+            showPage('orderstatus');
+            updateOrderStatusUI(order);
+
+        } else {
+            showToast('Cannot place order. Server disconnected.', 'error');
+        }
+    }
+
+    // This function handles order updates from admin & rider
+    function handleOrderUpdate(order) {
+        console.log('Processing order update:', order);
+        if (!order || !order.orderId) return;
+
+        // Merge update with existing order data
+        const index = userOrders.findIndex(o => o.orderId === order.orderId);
+        let mergedOrder = order;
+        if (index !== -1) {
+            mergedOrder = { ...userOrders[index], ...order };
+            userOrders[index] = mergedOrder;
+        } else {
+            userOrders.unshift(mergedOrder);
+        }
+
+        saveOrders();
+
+        // Always update the order status UI for the tracked order
+        if (!currentOrderId || currentOrderId === order.orderId) {
+            currentOrderId = order.orderId;
+            updateOrderStatusUI(mergedOrder);
+        }
+
+        // Update orders page if active
+        if (currentPage === 'myorders') {
+            loadOrders();
+        }
+
+        // Update orderstatus page even if not currently showing
+        if (currentPage === 'orderstatus' && currentOrderId === order.orderId) {
+            updateOrderStatusUI(mergedOrder);
+        }
+
+        // Show notification for all external status changes (admin/rider updates)
+        const isExternalUpdate = order.from !== 'user';
+        if (isExternalUpdate) {
+            const statusLabels = {
+                'Confirmed':  '✅ Order Confirmed',
+                'Preparing':  '👨‍🍳 Preparing Your Order',
+                'Ready':      '📦 Order Ready',
+                'On the way': '🏍️ Rider On The Way',
+                'Delivered':  '🎉 Order Delivered!',
+                'Rejected':   '❌ Order Rejected',
+                'Cancelled':  '🚫 Order Cancelled'
+            };
+            let message = (statusLabels[order.status] || `Order updated: ${order.status}`) +
+                          ` — #${order.orderId.slice(-6)}`;
+            if (order.riderName && order.status === 'On the way') {
+                message += ` | Rider: ${order.riderName}`;
+            }
+
+            orderNotifications++;
+            updateOrderNotification();
+            const toastType = order.status === 'Delivered' ? 'success' :
+                              order.status === 'Rejected' || order.status === 'Cancelled' ? 'error' : 'info';
+            showToast(message, toastType);
+
+            // Navigate to order status page if this is a significant update
+            if (['On the way', 'Delivered'].includes(order.status) && currentOrderId === order.orderId) {
+                if (currentPage !== 'orderstatus') {
+                    // Auto-navigate to order status page for important updates
+                    showPage('orderstatus');
+                }
+            }
+        }
+    }
+
+    function loadUserOrders() {
+        if (!currentUser) return;
+
+        const savedOrders = localStorage.getItem(`user_orders_${currentUser.id}`);
+        if (savedOrders) {
+            userOrders = JSON.parse(savedOrders);
+            userOrders.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+        }
+    }
+
+    function saveOrders() {
+        if (currentUser) {
+            localStorage.setItem(`user_orders_${currentUser.id}`, JSON.stringify(userOrders));
+        }
+    }
+
+    function loadOrders() {
+        const activeOrdersList = document.getElementById('activeOrdersList');
+        const pastOrdersList = document.getElementById('pastOrdersList');
+
+        const activeOrders = userOrders.filter(o => o.status !== 'Delivered');
+        const pastOrders = userOrders.filter(o => o.status === 'Delivered');
+
+        // Active orders
+        if (activeOrders.length === 0) {
+            activeOrdersList.innerHTML = `
+                <div class="empty-state">
+                    <i class="fas fa-shopping-bag"></i>
+                    <h5>No active orders</h5>
+                    <p class="text-muted">You don't have any active orders right now</p>
+                    <button class="btn btn-foodpanda" onclick="showPage('menu')">
+                        <i class="fas fa-utensils me-2"></i>Order Now
+                    </button>
+                </div>
+            `;
+        } else {
+            let html = '';
+            activeOrders.forEach(order => {
+                const statusColor = getStatusColorClass(order.status);
+                html += createOrderCard(order, true, statusColor);
+            });
+            activeOrdersList.innerHTML = html;
+        }
+
+        // Past orders
+        if (pastOrders.length === 0) {
+            pastOrdersList.innerHTML = `
+                <div class="empty-state">
+                    <i class="fas fa-clipboard-list"></i>
+                    <h5>No past orders</h5>
+                    <p class="text-muted">Your past orders will appear here</p>
+                </div>
+            `;
+        } else {
+            let html = '';
+            pastOrders.forEach(order => {
+                html += createOrderCard(order, false, 'status-delivered');
+            });
+            pastOrdersList.innerHTML = html;
+        }
+    }
+
+    function createOrderCard(order, isActive, statusColor) {
+        return `
+            <div class="order-card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <h5 class="mb-1">Order #${order.orderId}</h5>
+                            <p class="text-muted mb-0">
+                                <i class="fas fa-calendar me-1"></i> ${order.date}
+                                <i class="fas fa-clock ms-3 me-1"></i> ${order.time}
+                            </p>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge ${statusColor}">
+                                ${order.status}
+                            </span>
+                            <p class="text-success mt-1 mb-0">
+                                <strong>৳${order.totalAmount || 0}</strong>
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <p><strong>Items:</strong> ${Array.isArray(order.items) ? order.items.join(', ') : order.items}</p>
+                        <p class="text-muted small mb-2"><strong>Address:</strong> ${order.address}</p>
+                        <p class="text-muted small mb-2"><strong>Payment:</strong> ${order.paymentMethod || 'Cash on Delivery'}</p>
+                    </div>
+
+                    ${order.riderName ? `
+                        <div class="alert alert-info">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-motorcycle fa-2x me-3"></i>
+                                <div>
+                                    <h6 class="mb-1">Your Rider</h6>
+                                    <p class="mb-1"><i class="fas fa-user me-1"></i> ${order.riderName}</p>
+                                    <p class="mb-0"><i class="fas fa-phone me-1"></i> ${order.riderPhone || 'N/A'}</p>
+                                </div>
+                            </div>
+                        </div>
+                    ` : ''}
+
+                    <div class="d-flex justify-content-between align-items-center mt-3">
+                        <div>
+                            <button class="btn btn-sm btn-outline-primary" onclick="trackOrder('${order.orderId}')">
+                                <i class="fas fa-map-marker-alt me-1"></i> Track Order
+                            </button>
+                        </div>
+                        ${isActive ? `
+                            <button class="btn btn-sm btn-outline-success" onclick="chatWithAdmin('${order.orderId}')">
+                                <i class="fas fa-headset me-1"></i> Support
+                            </button>
+                        ` : ''}
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    function getStatusColorClass(status) {
+        switch(status) {
+            case 'Confirmed': return 'status-confirmed';
+            case 'Preparing': return 'status-preparing';
+            case 'Ready': return 'status-ready';
+            case 'On the way': return 'status-on-the-way';
+            case 'Delivered': return 'status-delivered';
+            default: return 'status-confirmed';
+        }
+    }
+
+    function trackOrder(orderId) {
+        const order = userOrders.find(o => o.orderId === orderId);
+        if (order) {
+            currentOrderId = orderId;
+            showPage('orderstatus');
+            updateOrderStatusUI(order);
+        }
+    }
+
+    function updateOrderStatusUI(order) {
+        if (!order) return;
+
+        document.getElementById('currentOrderId').textContent = order.orderId;
+
+        // Update timeline
+        const steps = {
+            'Confirmed': { step: 1, width: '0%' },
+            'Preparing': { step: 2, width: '25%' },
+            'Ready': { step: 3, width: '50%' },
+            'On the way': { step: 4, width: '75%' },
+            'Delivered': { step: 5, width: '100%' }
+        };
+
+        if (steps[order.status]) {
+            const stepInfo = steps[order.status];
+            document.getElementById('timelineProgress').style.width = stepInfo.width;
+
+            for (let i = 1; i <= 5; i++) {
+                const stepEl = document.getElementById('step' + i);
+                const timeEl = document.getElementById('time' + i);
+
+                if (i < stepInfo.step) {
+                    stepEl.className = 'step-icon completed';
+                } else if (i === stepInfo.step) {
+                    stepEl.className = 'step-icon active';
+                    if (timeEl) {
+                        timeEl.textContent = order.time || '--:--';
+                    }
+                } else {
+                    stepEl.className = 'step-icon';
+                }
+            }
+        }
+
+        // Show rider info if available
+        if (order.riderName) {
+            document.getElementById('riderInfo').style.display = 'block';
+            document.getElementById('riderName').textContent = order.riderName;
+            document.getElementById('riderPhone').textContent = order.riderPhone || 'N/A';
+        } else {
+            document.getElementById('riderInfo').style.display = 'none';
+        }
+
+        // Update order details
+        const detailsDiv = document.getElementById('orderDetails');
+        let itemsHtml = '';
+        if (Array.isArray(order.items)) {
+            itemsHtml = order.items.map(item => `<li>${item}</li>`).join('');
+        }
+
+        detailsDiv.innerHTML = `
+            <div class="bg-light p-3 rounded">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Items Ordered:</h6>
+                        <ul class="mb-0">${itemsHtml}</ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Order Summary:</h6>
+                        <p class="mb-1">Total: <strong>৳${order.totalAmount}</strong></p>
+                        <p class="mb-1">Status: <span class="badge ${getStatusColorClass(order.status)}">${order.status}</span></p>
+                        <p class="mb-0">Time: ${order.time}</p>
+                        <p class="mb-0">Address: ${order.address}</p>
+                        ${order.status === 'Delivered' && !order.isRated ? `
+                            <button class="btn btn-warning btn-sm mt-2" onclick="showRateModal('${order.orderId}')">
+                                <i class="fas fa-star"></i> Rate Order
+                            </button>
+                        ` : ''}
+                        ${order.isRated ? `
+                            <span class="badge bg-success mt-2"><i class="fas fa-check"></i> Rated</span>
+                        ` : ''}
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    function updateOrderNotification() {
+        const badge = document.getElementById('orderNotification');
+        if (orderNotifications > 0) {
+            badge.textContent = orderNotifications;
+            badge.style.display = 'flex';
+        } else {
+            badge.style.display = 'none';
+        }
+    }
+
+    // Ride Sharing Functions
+    function selectRideType(type) {
+        selectedRideType = type;
+
+        // Update UI
+        document.querySelectorAll('.ride-type-card').forEach(card => {
+            card.classList.remove('selected');
+        });
+
+        document.getElementById(`rideType${type.charAt(0).toUpperCase() + type.slice(1)}`).classList.add('selected');
+
+        // Update ride estimate
+        updateRideEstimate();
+    }
+
+    function useCurrentLocation() {
+        // Simulate getting current location
+        const locations = [
+            "Gulshan 1 Circle",
+            "Banani 11",
+            "Dhanmondi 27",
+            "Uttara Sector 4",
+            "Mirpur 10"
+        ];
+
+        const randomLocation = locations[Math.floor(Math.random() * locations.length)];
+        document.getElementById('pickupLocation').value = randomLocation;
+        updateRideEstimate();
+
+        showToast(`Using location: ${randomLocation}`, 'info');
+    }
+
+    function updateRideEstimate() {
+        const pickup = document.getElementById('pickupLocation').value;
+        const destination = document.getElementById('destination').value;
+        const requestBtn = document.getElementById('requestRideBtn');
+
+        if (pickup && destination && selectedRideType) {
+            requestBtn.disabled = false;
+
+            // Calculate fare estimate
+            const baseFares = {
+                'bike': 80,
+                'car': 200,
+                'premium': 350
+            };
+
+            const baseFare = baseFares[selectedRideType] || 80;
+            const distanceCharge = Math.floor(Math.random() * 100) + 50;
+            const timeCharge = Math.floor(Math.random() * 50) + 20;
+            const serviceFee = 20;
+            const totalFare = baseFare + distanceCharge + timeCharge + serviceFee;
+
+            // Update summary
+            document.getElementById('rideSummary').style.display = 'block';
+            document.getElementById('rideDetails').innerHTML = `
+                <div class="alert alert-primary">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6>${pickup}</h6>
+                            <small class="text-muted">Pickup</small>
+                        </div>
+                        <div class="text-center">
+                            <i class="fas fa-arrow-right text-primary"></i>
+                        </div>
+                        <div>
+                            <h6>${destination}</h6>
+                            <small class="text-muted">Destination</small>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('baseFare').textContent = `৳${baseFare}`;
+            document.getElementById('distanceCharge').textContent = `৳${distanceCharge}`;
+            document.getElementById('timeCharge').textContent = `৳${timeCharge}`;
+            document.getElementById('serviceFee').textContent = `৳${serviceFee}`;
+            document.getElementById('totalFare').textContent = `৳${totalFare}`;
+
+        } else {
+            requestBtn.disabled = true;
+            document.getElementById('rideSummary').style.display = 'none';
+            document.getElementById('rideDetails').innerHTML = `
+                <div class="empty-state">
+                    <i class="fas fa-map-marker-alt"></i>
+                    <h5>No ride details</h5>
+                    <p class="text-muted">Enter pickup and destination to see fare estimate</p>
+                </div>
+            `;
+        }
+    }
+
+    function requestRide() {
+        if (!currentUser) {
+            showToast('Please login to book a ride', 'warning');
+            login();
+            return;
+        }
+
+        const pickup = document.getElementById('pickupLocation').value;
+        const destination = document.getElementById('destination').value;
+
+        if (!pickup || !destination) {
+            showToast('Please enter pickup and destination locations', 'warning');
+            return;
+        }
+
+        // Show available riders
+        showAvailableRiders();
+    }
+
+    function showAvailableRiders() {
+        const pickup = document.getElementById('pickupLocation').value;
+        const destination = document.getElementById('destination').value;
+        const baseFares = {
+            'bike': 80,
+            'car': 200,
+            'premium': 350
+        };
+        const baseFare = baseFares[selectedRideType] || 80;
+
+        // Filter riders based on vehicle type
+        let filteredRiders = availableRiders;
+        if (selectedRideType === 'bike') {
+            filteredRiders = availableRiders.filter(r => r.vehicleType === 'Motorcycle');
+        } else if (selectedRideType === 'car') {
+            filteredRiders = availableRiders.filter(r => r.vehicleType === 'Car');
+        } else if (selectedRideType === 'premium') {
+            filteredRiders = availableRiders.filter(r => r.vehicleType === 'Premium Car');
+        }
+
+        // Update UI
+        const ridersContainer = document.getElementById('availableRiders');
+        ridersContainer.innerHTML = '';
+
+        filteredRiders.forEach(rider => {
+            const fare = Math.floor((baseFare * rider.fareMultiplier) + Math.random() * 100);
+            const riderHtml = `
+                <div class="rider-card" onclick="selectRider('${rider.id}')" id="rider_${rider.id}">
+                    <div class="row align-items-center">
+                        <div class="col-2 text-center">
+                            <img src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png"
+                                 class="rounded-circle"
+                                 style="width: 50px; height: 50px; object-fit: cover;">
+                        </div>
+                        <div class="col-7">
+                            <h6 class="mb-1">${rider.name}</h6>
+                            <div class="d-flex align-items-center">
+                                <span class="rider-rating me-2">
+                                    ${'★'.repeat(Math.floor(rider.rating))}${rider.rating % 1 ? '½' : ''}
+                                </span>
+                                <small class="text-muted">${rider.rating} (${rider.totalRides} rides)</small>
+                            </div>
+                            <small class="text-muted">
+                                <i class="fas fa-motorcycle me-1"></i>${rider.vehicleType} •
+                                <i class="fas fa-clock me-1"></i>${rider.eta} away
+                            </small>
+                        </div>
+                        <div class="col-3 text-end">
+                            <h5 class="text-primary mb-1">৳${fare}</h5>
+                            <small class="text-muted">Estimated</small>
+                        </div>
+                    </div>
+                </div>
+            `;
+            ridersContainer.innerHTML += riderHtml;
+        });
+
+        // Update button
+        document.getElementById('requestRideBtn').innerHTML = `
+            <i class="fas fa-redo me-2"></i> Refresh Riders
+        `;
+        document.getElementById('requestRideBtn').onclick = refreshRiders;
+
+        // Show section
+        document.getElementById('availableRidersSection').style.display = 'block';
+
+        // Scroll to riders
+        document.getElementById('availableRidersSection').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function refreshRiders() {
+        // Simulate refreshing riders
+        showToast('Refreshing available riders...', 'info');
+        setTimeout(() => {
+            showAvailableRiders();
+        }, 1000);
+    }
+
+    function selectRider(riderId) {
+        const rider = availableRiders.find(r => r.id === riderId);
+        if (!rider) return;
+
+        // Update UI
+        document.querySelectorAll('.rider-card').forEach(card => {
+            card.classList.remove('selected');
+        });
+        document.getElementById(`rider_${riderId}`).classList.add('selected');
+
+        // Calculate fare
+        const baseFares = {
+            'bike': 80,
+            'car': 200,
+            'premium': 350
+        };
+        const baseFare = baseFares[selectedRideType] || 80;
+        const fare = Math.floor((baseFare * rider.fareMultiplier) + Math.random() * 100);
+
+        // Show confirmation
+        if (confirm(`Confirm ride with ${rider.name}?\nVehicle: ${rider.vehicleType}\nEstimated Fare: ৳${fare}`)) {
+            confirmRide(rider, fare);
+        }
+    }
+
+    function confirmRide(rider, fare) {
+        if (!currentUser) return;
+
+        const pickup = document.getElementById('pickupLocation').value;
+        const destination = document.getElementById('destination').value;
+
+        // Create ride request
+        const rideId = 'RIDE' + Date.now() + Math.floor(Math.random() * 1000);
+        const ride = {
+            rideId: rideId,
+            userId: currentUser.id,
+            userName: currentUser.name,
+            userPhone: currentUser.phone,
+            riderId: rider.id,
+            riderName: rider.name,
+            riderPhone: rider.phone,
+            riderVehicle: rider.vehicleType,
+            riderVehicleNumber: rider.vehicleNumber,
+            pickupLocation: pickup,
+            destination: destination,
+            rideType: selectedRideType,
+            status: 'Requested',
+            estimatedFare: fare,
+            distance: rider.distance,
+            estimatedTime: rider.eta,
+            requestedTime: new Date().toLocaleTimeString(),
+            requestedDate: new Date().toLocaleDateString('en-CA'),
+            timestamp: Date.now(),
+            statusHistory: [
+                {
+                    status: 'Requested',
+                    time: new Date().toLocaleTimeString(),
+                    timestamp: Date.now()
+                }
+            ]
+        };
+
+        // Set as current ride
+        currentRide = ride;
+
+        // Add to user rides
+        userRides.unshift(ride);
+        saveRides();
+
+        // Send ride request via WebSocket
+        if (stompClient && stompClient.connected) {
+            stompClient.send('/app/ride/request', {}, JSON.stringify(ride));
+
+            // Also send to admin
+            const adminNotification = {
+                ...ride,
+                type: 'ride_request',
+                to: 'admin'
+            };
+            stompClient.send('/app/admin/notification', {}, JSON.stringify(adminNotification));
+        }
+
+        // Show success message
+        showToast(`Ride requested! Waiting for ${rider.name} to accept...`, 'success');
+
+        // Update ride status page
+        updateRideStatusUI(ride);
+
+        // Show ride status page
+        showPage('ridestatus');
+
+        // Simulate rider acceptance (for demo)
+        setTimeout(() => {
+            simulateRiderAcceptance(rideId, rider);
+        }, 3000);
+    }
+
+    function simulateRiderAcceptance(rideId, rider) {
+        if (currentRide && currentRide.rideId === rideId) {
+            updateRideStatus(rideId, 'Accepted', rider);
+
+            // Send to admin
+            if (stompClient && stompClient.connected) {
+                const adminUpdate = {
+                    rideId: rideId,
+                    status: 'Accepted',
+                    riderId: rider.id,
+                    riderName: rider.name,
+                    timestamp: Date.now(),
+                    type: 'ride_update',
+                    to: 'admin'
+                };
+                stompClient.send('/app/admin/notification', {}, JSON.stringify(adminUpdate));
+            }
+        }
+    }
+
+    function updateRideStatus(rideId, status, rider = null) {
+        const rideIndex = userRides.findIndex(r => r.rideId === rideId);
+        if (rideIndex === -1) return;
+
+        const ride = userRides[rideIndex];
+        ride.status = status;
+        ride.statusHistory.push({
+            status: status,
+            time: new Date().toLocaleTimeString(),
+            timestamp: Date.now()
+        });
+
+        if (rider && status === 'Accepted') {
+            ride.riderId = rider.id;
+            ride.riderName = rider.name;
+            ride.riderPhone = rider.phone;
+        }
+
+        // Update current ride if active
+        if (currentRide && currentRide.rideId === rideId) {
+            currentRide = ride;
+            updateRideStatusUI(ride);
+        }
+
+        // Update ride history
+        saveRides();
+
+        // Show notification
+        rideNotifications++;
+        updateRideNotification();
+
+        // Auto-update status for demo
+        if (status === 'Accepted') {
+            setTimeout(() => updateRideStatus(rideId, 'Arriving'), 2000);
+        } else if (status === 'Arriving') {
+            setTimeout(() => updateRideStatus(rideId, 'Riding'), 3000);
+        } else if (status === 'Riding') {
+            setTimeout(() => updateRideStatus(rideId, 'Completed'), 5000);
+        }
+    }
+
+    function updateRideStatusUI(ride) {
+        if (!ride) return;
+
+        document.getElementById('currentRideId').textContent = ride.rideId;
+
+        // Update status badge
+        const statusBadge = document.getElementById('rideStatusBadge');
+        statusBadge.textContent = ride.status;
+        statusBadge.className = 'ride-status-badge status-' + ride.status.toLowerCase().replace(' ', '');
+
+        // Update timeline
+        const steps = {
+            'Requested': { step: 1, width: '0%' },
+            'Accepted': { step: 2, width: '25%' },
+            'Arriving': { step: 3, width: '50%' },
+            'Riding': { step: 4, width: '75%' },
+            'Completed': { step: 5, width: '100%' },
+            'Cancelled': { step: 1, width: '0%' }
+        };
+
+        if (steps[ride.status]) {
+            const stepInfo = steps[ride.status];
+            document.getElementById('rideTimelineProgress').style.width = stepInfo.width;
+
+            for (let i = 1; i <= 5; i++) {
+                const stepEl = document.getElementById('rideStep' + i);
+                const timeEl = document.getElementById('rideTime' + i);
+
+                if (ride.status === 'Cancelled') {
+                    stepEl.className = 'step-icon ride-step-icon';
+                } else if (i < stepInfo.step) {
+                    stepEl.className = 'step-icon ride-step-icon completed';
+                } else if (i === stepInfo.step) {
+                    stepEl.className = 'step-icon ride-step-icon active';
+                    if (timeEl) {
+                        const history = ride.statusHistory.find(h => h.status === Object.keys(steps).find(key => steps[key].step === i));
+                        timeEl.textContent = history ? history.time : ride.requestedTime;
+                    }
+                } else {
+                    stepEl.className = 'step-icon ride-step-icon';
+                }
+            }
+        }
+
+        // Show rider info if accepted
+        if (ride.status !== 'Requested' && ride.riderName) {
+            document.getElementById('rideRiderInfo').style.display = 'block';
+            document.getElementById('rideRiderName').textContent = ride.riderName;
+            document.getElementById('rideRiderPhone').textContent = ride.riderPhone;
+            document.getElementById('rideVehicle').textContent = ride.riderVehicle;
+            document.getElementById('rideETA').textContent = ride.estimatedTime;
+            document.getElementById('callRiderBtn').disabled = false;
+        } else {
+            document.getElementById('rideRiderInfo').style.display = 'none';
+            document.getElementById('callRiderBtn').disabled = true;
+        }
+
+        // Update ride details
+        document.getElementById('ridePickupLocation').textContent = ride.pickupLocation;
+        document.getElementById('rideDestination').textContent = ride.destination;
+        document.getElementById('rideTypeInfo').textContent = ride.rideType.charAt(0).toUpperCase() + ride.rideType.slice(1);
+        document.getElementById('rideDistance').textContent = ride.distance;
+        document.getElementById('rideEstimatedFare').textContent = `৳${ride.estimatedFare}`;
+
+        // Update cancel button
+        document.getElementById('cancelRideBtn').style.display =
+            (ride.status !== 'Completed' && ride.status !== 'Cancelled') ? 'inline-block' : 'none';
+    }
+
+    function cancelRide() {
+        if (!currentRide) return;
+
+        if (confirm('Are you sure you want to cancel this ride?')) {
+            const cancellationFee = currentRide.status === 'Accepted' ? 50 : 0;
+            if (cancellationFee > 0) {
+                if (!confirm(`Cancellation fee of ৳${cancellationFee} will be charged. Continue?`)) {
+                    return;
+                }
+            }
+
+            updateRideStatus(currentRide.rideId, 'Cancelled');
+            showToast('Ride cancelled successfully', 'warning');
+
+            // Send cancellation to admin
+            if (stompClient && stompClient.connected) {
+                const cancelNotification = {
+                    rideId: currentRide.rideId,
+                    status: 'Cancelled',
+                    cancellationFee: cancellationFee,
+                    timestamp: Date.now(),
+                    type: 'ride_cancellation',
+                    to: 'admin'
+                };
+                stompClient.send('/app/admin/notification', {}, JSON.stringify(cancelNotification));
+            }
+        }
+    }
+
+    function cancelRideFromStatus() {
+        cancelRide();
+    }
+
+    function callRider() {
+        if (currentRide && currentRide.riderPhone) {
+            showToast(`Calling ${currentRide.riderName} at ${currentRide.riderPhone}`, 'info');
+            // In a real app, this would initiate a phone call
+        }
+    }
+
+    function shareRideDetails() {
+        if (currentRide) {
+            const shareText = `I'm using FoodPanda Ride Sharing!\nRide ID: ${currentRide.rideId}\nRider: ${currentRide.riderName}\nStatus: ${currentRide.status}\nPickup: ${currentRide.pickupLocation}\nDestination: ${currentRide.destination}`;
+
+            // For demo, show in alert
+            prompt('Share these ride details:', shareText);
+            showToast('Ride details copied to clipboard', 'info');
+        }
+    }
+
+    function loadUserRides() {
+        if (!currentUser) return;
+
+        const savedRides = localStorage.getItem(`user_rides_${currentUser.id}`);
+        if (savedRides) {
+            userRides = JSON.parse(savedRides);
+            userRides.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+            // Find active ride
+            currentRide = userRides.find(r =>
+                r.status !== 'Completed' && r.status !== 'Cancelled'
+            );
+
+            // Update ride history display
+            updateRideHistory();
+            updateMyRidesPage();
+        }
+    }
+
+    function saveRides() {
+        if (currentUser) {
+            localStorage.setItem(`user_rides_${currentUser.id}`, JSON.stringify(userRides));
+        }
+    }
+
+    function updateRideHistory() {
+        const historyContainer = document.getElementById('rideHistory');
+        if (!historyContainer) return;
+
+        if (userRides.length === 0) {
+            historyContainer.innerHTML = `
+                <div class="empty-state">
+                    <i class="fas fa-motorcycle"></i>
+                    <h5>No recent rides</h5>
+                    <p class="text-muted">Your ride history will appear here</p>
+                </div>
+            `;
+            return;
+        }
+
+        let html = '';
+        userRides.slice(0, 5).forEach(ride => {
+            const statusClass = 'status-' + ride.status.toLowerCase().replace(' ', '');
+            html += `
+                <div class="ride-history-card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div>
+                                <h5 class="mb-1">${ride.pickupLocation} → ${ride.destination}</h5>
+                                <p class="text-muted mb-0">
+                                    <i class="fas fa-calendar me-1"></i> ${ride.requestedDate}
+                                    <i class="fas fa-clock ms-3 me-1"></i> ${ride.requestedTime}
+                                </p>
+                            </div>
+                            <div class="text-end">
+                                <span class="ride-status-badge ${statusClass}">${ride.status}</span>
+                                <p class="text-primary mt-1 mb-0">
+                                    <strong>৳${ride.estimatedFare || 0}</strong>
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <small class="text-muted">
+                                    <i class="fas fa-motorcycle me-1"></i>${ride.rideType.charAt(0).toUpperCase() + ride.rideType.slice(1)}
+                                    <span class="distance-badge ms-2">${ride.distance}</span>
+                                </small>
+                            </div>
+                            <button class="btn btn-sm btn-outline-primary" onclick="viewRideDetails('${ride.rideId}')">
+                                <i class="fas fa-info-circle me-1"></i> Details
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+
+        historyContainer.innerHTML = html;
+    }
+
+    function updateMyRidesPage() {
+        const activeRidesList = document.getElementById('activeRidesList');
+        const pastRidesList = document.getElementById('pastRidesList');
+
+        if (!activeRidesList) return;
+
+        const activeRides = userRides.filter(r =>
+            ['Requested', 'Accepted', 'Arriving', 'Riding'].includes(r.status)
+        );
+
+        const pastRides = userRides.filter(r =>
+            ['Completed', 'Cancelled'].includes(r.status)
+        );
+
+        // Active rides
+        if (activeRides.length === 0) {
+            activeRidesList.innerHTML = `
+                <div class="empty-state">
+                    <i class="fas fa-motorcycle"></i>
+                    <h5>No active rides</h5>
+                    <p class="text-muted">You don't have any active rides right now</p>
+                    <button class="btn btn-ride-blue" onclick="showPage('ride')">
+                        <i class="fas fa-motorcycle me-2"></i>Book a Ride
+                    </button>
+                </div>
+            `;
+        } else {
+            let html = '';
+            activeRides.forEach(ride => {
+                html += createRideCard(ride);
+            });
+            activeRidesList.innerHTML = html;
+        }
+
+        // Past rides
+        if (pastRides.length === 0) {
+            pastRidesList.innerHTML = `
+                <div class="empty-state">
+                    <i class="fas fa-history"></i>
+                    <h5>No past rides</h5>
+                    <p class="text-muted">Your past rides will appear here</p>
+                </div>
+            `;
+        } else {
+            let html = '';
+            pastRides.forEach(ride => {
+                html += createRideCard(ride);
+            });
+            pastRidesList.innerHTML = html;
+        }
+    }
+
+    function createRideCard(ride) {
+        const statusClass = 'status-' + ride.status.toLowerCase().replace(' ', '');
+        return `
+            <div class="ride-history-card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <h5 class="mb-1">${ride.pickupLocation} → ${ride.destination}</h5>
+                            <p class="text-muted mb-0">
+                                <i class="fas fa-calendar me-1"></i> ${ride.requestedDate}
+                                <i class="fas fa-clock ms-3 me-1"></i> ${ride.requestedTime}
+                            </p>
+                        </div>
+                        <div class="text-end">
+                            <span class="ride-status-badge ${statusClass}">${ride.status}</span>
+                            <p class="text-primary mt-1 mb-0">
+                                <strong>৳${ride.estimatedFare || 0}</strong>
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex align-items-center mb-2">
+                            <i class="fas ${ride.rideType === 'car' ? 'fa-car' : ride.rideType === 'premium' ? 'fa-car-side' : 'fa-motorcycle'} me-2 text-primary"></i>
+                            <span>${ride.rideType.charAt(0).toUpperCase() + ride.rideType.slice(1)}</span>
+                            <span class="ms-3">
+                                <i class="fas fa-user me-1"></i>
+                                ${ride.riderName || 'Not assigned'}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mt-3">
+                        <div>
+                            <button class="btn btn-sm btn-outline-primary" onclick="viewRideDetails('${ride.rideId}')">
+                                <i class="fas fa-info-circle me-1"></i> Details
+                            </button>
+                        </div>
+                        ${ride.status === 'Completed' ? `
+                            <button class="btn btn-sm btn-outline-success" onclick="rateRide('${ride.rideId}')">
+                                <i class="fas fa-star me-1"></i> Rate
+                            </button>
+                        ` : ''}
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    function viewRideDetails(rideId) {
+        const ride = userRides.find(r => r.rideId === rideId);
+        if (ride) {
+            currentRide = ride;
+            showPage('ridestatus');
+            updateRideStatusUI(ride);
+        }
+    }
+
+    function rateRide(rideId) {
+        const rating = prompt('Rate this ride (1-5 stars):');
+        if (rating && rating >= 1 && rating <= 5) {
+            showToast(`Thank you for your ${rating} star rating!`, 'success');
+        }
+    }
+
+    function updateRideNotification() {
+        const badge = document.getElementById('rideNotification');
+        if (rideNotifications > 0) {
+            badge.textContent = rideNotifications;
+            badge.style.display = 'flex';
+        } else {
+            badge.style.display = 'none';
+        }
+    }
+
+    function handleRideUpdate(rideUpdate) {
+        if (rideUpdate.type === 'rider_assigned') {
+            // Rider has been assigned to the ride
+            updateRideStatus(rideUpdate.rideId, 'Accepted', {
+                id: rideUpdate.riderId,
+                name: rideUpdate.riderName,
+                phone: rideUpdate.riderPhone
+            });
+
+            showToast(`Rider ${rideUpdate.riderName} accepted your ride request!`, 'success');
+
+        } else if (rideUpdate.type === 'rider_location') {
+            // Rider location update
+            if (currentRide && currentRide.rideId === rideUpdate.rideId) {
+                document.getElementById('rideETA').textContent = rideUpdate.eta;
+            }
+
+        } else if (rideUpdate.type === 'ride_status') {
+            // Ride status update from admin
+            updateRideStatus(rideUpdate.rideId, rideUpdate.status);
+
+        } else if (rideUpdate.type === 'ride_cancelled') {
+            // Ride cancelled by admin/rider
+            updateRideStatus(rideUpdate.rideId, 'Cancelled');
+            showToast('Ride has been cancelled', 'warning');
+        }
+    }
+
+    function handleRiderResponse(response) {
+        if (response.status === 'accepted') {
+            updateRideStatus(response.rideId, 'Accepted');
+            showToast(`Rider ${response.riderName} accepted your ride!`, 'success');
+
+            // Send acceptance to admin
+            if (stompClient && stompClient.connected) {
+                const adminUpdate = {
+                    rideId: response.rideId,
+                    status: 'Accepted',
+                    riderId: response.riderId,
+                    timestamp: Date.now(),
+                    type: 'ride_accepted',
+                    to: 'admin'
+                };
+                stompClient.send('/app/admin/notification', {}, JSON.stringify(adminUpdate));
+            }
+
+        } else if (response.status === 'rejected') {
+            showToast(`Rider ${response.riderName} is not available`, 'warning');
+
+            // Find another rider
+            setTimeout(() => {
+                const availableRider = availableRiders.find(r =>
+                    r.id !== response.riderId &&
+                    r.available &&
+                    r.vehicleType.toLowerCase().includes(selectedRideType)
+                );
+
+                if (availableRider) {
+                    showToast(`Finding another rider...`, 'info');
+                    setTimeout(() => {
+                        selectRider(availableRider.id);
+                    }, 2000);
+                }
+            }, 1000);
+        }
+    }
+
+    // Chat Functionality
+    function toggleChat() {
+        const chatModal = document.getElementById('chatModal');
+        isChatOpen = !isChatOpen;
+
+        if (isChatOpen) {
+            chatModal.style.display = 'block';
+            chatNotifications = 0;
+            updateChatNotification();
+            loadChatHistory();
+        } else {
+            chatModal.style.display = 'none';
+        }
+    }
+
+    function chatWithAdmin(orderId) {
+        toggleChat();
+        setTimeout(() => {
+            const chatInput = document.getElementById('chatInput');
+            chatInput.value = `Regarding order #${orderId}: `;
+            chatInput.focus();
+        }, 300);
+    }
+
+    function sendChatMessage() {
+        const messageInput = document.getElementById('chatInput');
+        const messageText = messageInput.value.trim();
+
+        if (!messageText) {
+            showToast('Please enter a message', 'warning');
+            return;
+        }
+
+        if (!currentUser) {
+            showToast('Please login to send messages', 'warning');
+            return;
+        }
+
+        const chatMessage = {
+            id: 'chat_' + Date.now(),
+            from: 'user',
+            userId: currentUser.id,
+            userName: currentUser.name,
+            message: messageText,
+            time: new Date().toLocaleTimeString(),
+            timestamp: Date.now().toString(),
+            type: currentOrderId ? 'order' : 'general',
+            orderId: currentOrderId || '',
+            sender: 'user',
+            read: false
+        };
+
+        // Add to local display temporarily (will be updated when broadcasted)
+        chatMessages.push(chatMessage);
+        saveChatHistory();
+        displayChatMessage(chatMessage);
+
+        // Send via WebSocket
+        if (stompClient && stompClient.connected) {
+            stompClient.send('/app/chat/send', {}, JSON.stringify(chatMessage));
+        }
+
+        messageInput.value = '';
+    }
+
+    function handleChatMessage(chat) {
+        if (chat.userId === currentUser.id) return; // Ignore own messages as they are added locally
+        
+        chatMessages.push(chat);
+        saveChatHistory();
+        displayChatMessage(chat);
+
+        if (!isChatOpen) {
+            chatNotifications++;
+            updateChatNotification();
+            showToast(`New message from ${chat.userName || chat.sender || 'Support'}`, 'info');
+        }
+    }
+
+    function displayChatMessage(chat) {
+        const chatContainer = document.getElementById('chatMessages');
+
+        const initialMsg = chatContainer.querySelector('.text-center.text-muted');
+        if (initialMsg) {
+            initialMsg.remove();
+        }
+
+        const messageClass = chat.from === 'user' ? 'sent' : 'received';
+        const senderName = chat.from === 'user' ? 'You' : chat.userName;
+
+        const messageHtml = `
+            <div class="chat-message ${messageClass}">
+                <div class="d-flex justify-content-between align-items-start mb-1">
+                    <strong>${senderName}</strong>
+                    <small class="text-muted">${chat.time}</small>
+                </div>
+                <p class="mb-0">${chat.message}</p>
+            </div>
+        `;
+
+        chatContainer.innerHTML += messageHtml;
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+
+    function loadChatHistory() {
+        const savedChats = localStorage.getItem(`chat_${currentUser?.id}`);
+        if (savedChats) {
+            chatMessages = JSON.parse(savedChats);
+
+            const chatContainer = document.getElementById('chatMessages');
+            chatContainer.innerHTML = '';
+
+            if (chatMessages.length === 0) {
+                chatContainer.innerHTML = `
+                    <div class="text-center text-muted py-4">
+                        <i class="fas fa-comments fa-2x mb-3"></i>
+                        <p>Start a conversation with our support team</p>
+                    </div>
+                `;
+            } else {
+                chatMessages.forEach(chat => {
+                    displayChatMessage(chat);
+                });
+            }
+        }
+    }
+
+    function saveChatHistory() {
+        if (currentUser) {
+            localStorage.setItem(`chat_${currentUser.id}`, JSON.stringify(chatMessages));
+        }
+    }
+
+    function updateChatNotification() {
+        const badge = document.getElementById('chatNotificationBadge');
+        if (chatNotifications > 0) {
+            badge.textContent = chatNotifications;
+            badge.style.display = 'block';
+        } else {
+            badge.style.display = 'none';
+        }
+    }
+
+    // Page Navigation
+    function showPage(pageId) {
+        currentPage = pageId;
+
+        // Hide all pages
+        document.querySelectorAll('.page-container').forEach(page => {
+            page.classList.remove('active');
+        });
+
+        // Show selected page
+        document.getElementById(`${pageId}-page`).classList.add('active');
+
+        // Update navigation
+        document.querySelectorAll('.nav-link').forEach(link => {
+            link.classList.remove('active');
+        });
+
+        // Load page-specific content
+        switch(pageId) {
+            case 'home':
+                loadPopularItems();
+                break;
+            case 'menu':
+                renderProducts();
+                break;
+            case 'ride':
+                updateRideEstimate();
+                updateRideHistory();
+                break;
+            case 'ridestatus':
+                if (currentRide) {
+                    updateRideStatusUI(currentRide);
+                }
+                break;
+            case 'profile':
+                updateUserUI();
+                break;
+            case 'myorders':
+                loadOrders();
+                orderNotifications = 0;
+                updateOrderNotification();
+                break;
+            case 'myrides':
+                updateMyRidesPage();
+                break;
+            case 'orderstatus':
+                if (currentOrderId) {
+                    const order = userOrders.find(o => o.orderId === currentOrderId);
+                    if (order) {
+                        updateOrderStatusUI(order);
+                    }
+                }
+                break;
+            case 'cart':
+                updateCartDisplay();
+                break;
+            case 'checkout':
+                // Already handled in showCheckoutPage function
+                break;
+        }
+    }
+
+    // Utility Functions
+    function showToast(message, type = 'info') {
+        const toastId = 'toast-' + Date.now();
+        const typeClass = type === 'success' ? 'bg-success' :
+            type === 'warning' ? 'bg-warning' :
+                type === 'error' ? 'bg-danger' : 'bg-primary';
+
+        const iconClass = type === 'success' ? 'fa-check-circle' :
+            type === 'warning' ? 'fa-exclamation-triangle' :
+                type === 'error' ? 'fa-times-circle' : 'fa-info-circle';
+
+        const toastHtml = `
+            <div id="${toastId}" class="toast show" role="alert">
+                <div class="toast-header ${typeClass} text-white">
+                    <i class="fas ${iconClass} me-2"></i>
+                    <strong class="me-auto">${type.charAt(0).toUpperCase() + type.slice(1)}</strong>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast"></button>
+                </div>
+                <div class="toast-body">
+                    ${message}
+                </div>
+            </div>
+        `;
+
+        const container = document.getElementById('toastContainer');
+        const toastDiv = document.createElement('div');
+        toastDiv.innerHTML = toastHtml;
+        container.appendChild(toastDiv.firstElementChild);
+
+        setTimeout(() => {
+            const toast = document.getElementById(toastId);
+            if (toast) toast.remove();
+        }, 5000);
+    }
+
+    // Close chat when clicking outside
+    document.addEventListener('click', function(event) {
+        const chatModal = document.getElementById('chatModal');
+        const chatButton = document.querySelector('.chat-button');
+
+        if (isChatOpen && chatModal &&
+            !chatModal.contains(event.target) &&
+            !chatButton.contains(event.target)) {
+            toggleChat();
+        }
+    });
+
+    // Rating System Functions
+    function showRateModal(orderId) {
+        document.getElementById('rateOrderId').value = orderId;
+        document.getElementById('foodRating').value = 5;
+        document.getElementById('riderRating').value = 5;
+        const modal = new bootstrap.Modal(document.getElementById('ratingModal'));
+        modal.show();
+    }
+
+    function submitRating() {
+        const orderId = document.getElementById('rateOrderId').value;
+        const foodRating = parseInt(document.getElementById('foodRating').value);
+        const riderRating = parseInt(document.getElementById('riderRating').value);
+        
+        if (stompClient && stompClient.connected) {
+            stompClient.send('/app/order/rate', {}, JSON.stringify({
+                orderId: orderId,
+                foodRating: foodRating,
+                riderRating: riderRating
+            }));
+            
+            showToast('Thank you for your rating!', 'success');
+            
+            // Mark as rated locally
+            const order = userOrders.find(o => o.orderId === orderId);
+            if (order) {
+                order.isRated = true;
+                saveOrders();
+                updateOrderStatusUI(order);
+            }
+            
+            bootstrap.Modal.getInstance(document.getElementById('ratingModal')).hide();
+        } else {
+            showToast('Unable to submit rating at this time.', 'error');
+        }
+    }
+</script>
+
+<!-- Rating Modal -->
+<div class="modal fade" id="ratingModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">Rate Your Order</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="rateOrderId">
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Food Quality (1-5)</label>
+                    <input type="range" class="form-range" id="foodRating" min="1" max="5" value="5" oninput="document.getElementById('foodRatingVal').innerText = this.value">
+                    <div class="text-center"><span id="foodRatingVal" class="fs-4 text-warning fw-bold">5</span> / 5</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Rider Performance (1-5)</label>
+                    <input type="range" class="form-range" id="riderRating" min="1" max="5" value="5" oninput="document.getElementById('riderRatingVal').innerText = this.value">
+                    <div class="text-center"><span id="riderRatingVal" class="fs-4 text-warning fw-bold">5</span> / 5</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" onclick="submitRating()">Submit Rating</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bootstrap JS Bundle -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>
+

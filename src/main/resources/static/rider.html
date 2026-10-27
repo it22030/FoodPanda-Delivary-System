@@ -1,0 +1,1829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoodPanda - Rider App</title>
+
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --primary-color: #00b14f;
+            --secondary-color: #d70f64;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+        }
+
+        .auth-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .auth-card {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+            width: 100%;
+            max-width: 450px;
+        }
+
+        .rider-navbar {
+            background: linear-gradient(135deg, var(--primary-color), #2ecc71);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+
+        .status-badge {
+            padding: 8px 20px;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 14px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        }
+
+        .online { background: linear-gradient(135deg, #4CAF50, #2E7D32); color: white; }
+        .offline { background: linear-gradient(135deg, #f44336, #c62828); color: white; }
+        .busy { background: linear-gradient(135deg, #FF9800, #EF6C00); color: white; }
+
+        .stat-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+            border: none;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+        }
+
+        .earning-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+        }
+
+        .today-card {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            color: white;
+            border: none;
+        }
+
+        .order-card {
+            border: none;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            background: white;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+            transition: all 0.3s;
+            border-left: 5px solid var(--primary-color);
+        }
+
+        .order-card:hover {
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            transform: translateY(-3px);
+        }
+
+        .map-container {
+            height: 300px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .map-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        .rating-stars {
+            color: #FFD700;
+            font-size: 18px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .profile-img {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            border: 4px solid white;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .dashboard-container {
+            margin-top: 30px;
+        }
+
+        .connection-alert {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            z-index: 1000;
+            min-width: 300px;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .nav-tabs .nav-link {
+            border: none;
+            color: #666;
+            font-weight: 500;
+            padding: 12px 25px;
+            border-radius: 10px;
+            margin: 0 5px;
+        }
+
+        .nav-tabs .nav-link.active {
+            background: linear-gradient(135deg, var(--primary-color), #2ecc71);
+            color: white;
+            box-shadow: 0 5px 15px rgba(46, 204, 113, 0.3);
+        }
+
+        .btn-action {
+            padding: 10px 25px;
+            border-radius: 10px;
+            font-weight: 600;
+            border: none;
+            transition: all 0.3s;
+        }
+
+        .btn-action:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(46, 204, 113, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(46, 204, 113, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(46, 204, 113, 0); }
+        }
+    </style>
+</head>
+<body>
+<!-- Authentication Container (Login/Register) -->
+<div id="authContainer" class="auth-container">
+    <div class="auth-card">
+        <!-- Login Form -->
+        <div id="loginForm">
+            <div class="text-center mb-4">
+                <i class="fas fa-motorcycle fa-3x text-primary mb-3"></i>
+                <h2>Rider Login</h2>
+                <p class="text-muted">Enter your credentials to continue</p>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Phone Number</label>
+                <div class="input-group">
+                    <span class="input-group-text">+880</span>
+                    <input type="tel" class="form-control" id="loginPhone" placeholder="1712345678" maxlength="10">
+                </div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Password</label>
+                <input type="password" class="form-control" id="loginPassword" placeholder="Enter password">
+            </div>
+
+            <button class="btn btn-primary w-100 mb-3" onclick="login()">
+                <i class="fas fa-sign-in-alt me-2"></i>Login
+            </button>
+            <button class="btn btn-outline-primary w-100" onclick="showRegisterForm()">
+                <i class="fas fa-user-plus me-2"></i>Create New Account
+            </button>
+
+            <div class="text-center mt-4">
+                <small class="text-muted">Demo: 1712345678 / password123</small>
+            </div>
+        </div>
+
+        <!-- Registration Form -->
+        <div id="registerForm" style="display: none;">
+            <div class="text-center mb-4">
+                <i class="fas fa-user-plus fa-3x text-primary mb-3"></i>
+                <h2>Rider Registration</h2>
+                <p class="text-muted">Create your rider account</p>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Full Name</label>
+                <input type="text" class="form-control" id="regName" placeholder="Enter your full name">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Phone Number</label>
+                <div class="input-group">
+                    <span class="input-group-text">+880</span>
+                    <input type="tel" class="form-control" id="regPhone" placeholder="1712345678" maxlength="10">
+                </div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Email Address</label>
+                <input type="email" class="form-control" id="regEmail" placeholder="Enter your email">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Vehicle Type</label>
+                <select class="form-select" id="regVehicle">
+                    <option value="Motorcycle">Motorcycle</option>
+                    <option value="Bike">Bicycle</option>
+                    <option value="Scooter">Scooter</option>
+                    <option value="Car">Car</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Vehicle Number</label>
+                <input type="text" class="form-control" id="regVehicleNo" placeholder="Dhaka Metro-GA-1234">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Password</label>
+                <input type="password" class="form-control" id="regPassword" placeholder="Create password">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Confirm Password</label>
+                <input type="password" class="form-control" id="regConfirmPassword" placeholder="Confirm password">
+            </div>
+
+            <button class="btn btn-success w-100 mb-3" onclick="register()">
+                <i class="fas fa-check-circle me-2"></i>Register
+            </button>
+            <button class="btn btn-outline-secondary w-100" onclick="showLoginForm()">
+                <i class="fas fa-arrow-left me-2"></i>Back to Login
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Main Dashboard Container -->
+<div id="dashboardContainer" style="display: none;">
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark rider-navbar fixed-top">
+        <div class="container-fluid">
+            <a class="navbar-brand fw-bold" href="#">
+                <i class="fas fa-motorcycle me-2"></i>FoodPanda Rider
+            </a>
+
+            <div class="collapse navbar-collapse">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="#" onclick="showTab('dashboard')">
+                            <i class="fas fa-tachometer-alt me-1"></i>Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="showTab('orders')">
+                            <i class="fas fa-clipboard-list me-1"></i>Orders
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="showTab('earnings')">
+                            <i class="fas fa-money-bill-wave me-1"></i>Earnings
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="showTab('profile')">
+                            <i class="fas fa-user me-1"></i>Profile
+                        </a>
+                    </li>
+                </ul>
+
+                <div class="d-flex align-items-center">
+                    <div class="form-check form-switch me-3">
+                        <input class="form-check-input" type="checkbox" id="onlineSwitch" checked>
+                        <label class="form-check-label text-white" for="onlineSwitch">Online</label>
+                    </div>
+                    <div id="riderStatus" class="status-badge online me-3">Online</div>
+                    <div class="dropdown">
+                        <button class="btn btn-outline-light dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-user-circle me-2"></i>
+                            <span id="navRiderName">Rider</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="#" onclick="showTab('profile')">
+                                <i class="fas fa-user me-2"></i>Profile
+                            </a></li>
+                            <li><a class="dropdown-item" href="#" onclick="showTab('earnings')">
+                                <i class="fas fa-chart-line me-2"></i>Earnings Report
+                            </a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item text-danger" href="#" onclick="logout()">
+                                <i class="fas fa-sign-out-alt me-2"></i>Logout
+                            </a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Connection Status -->
+    <div id="connectionAlert" class="connection-alert"></div>
+
+    <!-- Main Content -->
+    <div class="container-fluid dashboard-container">
+        <!-- Dashboard Tab -->
+        <div id="dashboardTab" class="tab-content">
+            <!-- Stats Row -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div class="d-flex align-items-center">
+                            <div class="rounded-circle bg-primary p-3 me-3">
+                                <i class="fas fa-shipping-fast fa-2x text-white"></i>
+                            </div>
+                            <div>
+                                <h3 class="mb-0" id="totalDeliveries">0</h3>
+                                <p class="text-muted mb-0">Total Deliveries</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card earning-card">
+                        <div class="d-flex align-items-center">
+                            <div class="rounded-circle bg-white p-3 me-3">
+                                <i class="fas fa-money-bill-wave fa-2x text-primary"></i>
+                            </div>
+                            <div>
+                                <h3 class="mb-0" id="totalEarnings">৳0</h3>
+                                <p class="mb-0">Total Earnings</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card today-card">
+                        <div class="d-flex align-items-center">
+                            <div class="rounded-circle bg-white p-3 me-3">
+                                <i class="fas fa-calendar-day fa-2x text-success"></i>
+                            </div>
+                            <div>
+                                <h3 class="mb-0" id="todayEarnings">৳0</h3>
+                                <p class="mb-0">Today's Earnings</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div class="d-flex align-items-center">
+                            <div class="rounded-circle bg-warning p-3 me-3">
+                                <i class="fas fa-star fa-2x text-white"></i>
+                            </div>
+                            <div>
+                                <h3 class="mb-0" id="ratingValue">0.0</h3>
+                                <p class="text-muted mb-0">Average Rating</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <!-- Current Delivery -->
+                <div class="col-md-6">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0">
+                                <i class="fas fa-shipping-fast me-2"></i> Current Delivery
+                                <span id="currentOrderBadge" class="badge bg-light text-dark ms-2">No active</span>
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="currentOrder" style="min-height: 200px;">
+                                <div class="text-center py-5">
+                                    <i class="fas fa-box-open fa-3x text-muted mb-3"></i>
+                                    <h5 class="text-muted">No Active Delivery</h5>
+                                    <p class="text-muted small">Accept an order to start delivery</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Available Orders -->
+                <div class="col-md-6">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0">
+                                <i class="fas fa-clipboard-list me-2"></i> Available Orders
+                                <span id="availableOrdersBadge" class="badge bg-light text-dark ms-2">0</span>
+                            </h5>
+                            <button class="btn btn-sm btn-light" onclick="refreshOrders()">
+                                <i class="fas fa-sync-alt"></i>
+                            </button>
+                        </div>
+                        <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                            <div id="availableOrders">
+                                <div class="text-center py-5">
+                                    <i class="fas fa-box-open fa-3x text-muted mb-3"></i>
+                                    <h5 class="text-muted">No Available Orders</h5>
+                                    <p class="text-muted small">New orders will appear here</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Map & Quick Actions -->
+            <div class="row mt-4">
+                <div class="col-md-8">
+                    <div class="map-container">
+                        <div class="map-overlay">
+                            <div class="text-center">
+                                <i class="fas fa-map-marked-alt fa-3x mb-3"></i>
+                                <h4>Live Tracking Map</h4>
+                                <p class="mb-3">Your location is being tracked</p>
+                                <button class="btn btn-light btn-action" onclick="updateLocation()">
+                                    <i class="fas fa-map-marker-alt me-2"></i>Update Location
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card border-0 shadow-sm h-100">
+                        <div class="card-body d-flex flex-column justify-content-center">
+                            <h5 class="mb-4"><i class="fas fa-bolt me-2 text-warning"></i>Quick Actions</h5>
+                            <div class="d-grid gap-3">
+                                <button class="btn btn-success btn-action" onclick="markDelivered()">
+                                    <i class="fas fa-check-circle me-2"></i>Mark Delivered
+                                </button>
+                                <button class="btn btn-primary btn-action" onclick="showMap()">
+                                    <i class="fas fa-map-marked-alt me-2"></i>Show Navigation
+                                </button>
+                                <button class="btn btn-info btn-action text-white" onclick="openChat()">
+                                    <i class="fas fa-comments me-2"></i>Chat
+                                </button>
+                                <button class="btn btn-warning btn-action" onclick="takeBreak()">
+                                    <i class="fas fa-coffee me-2"></i>Take a Break
+                                </button>
+                                <button class="btn btn-danger btn-action" onclick="cancelDelivery()">
+                                    <i class="fas fa-times-circle me-2"></i>Cancel Delivery
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Orders Tab -->
+        <div id="ordersTab" class="tab-content" style="display: none;">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white">
+                    <h4 class="mb-0"><i class="fas fa-clipboard-list me-2"></i>Order History</h4>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                            <tr>
+                                <th>Order ID</th>
+                                <th>Customer</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                                <th>Time</th>
+                                <th>Rating</th>
+                            </tr>
+                            </thead>
+                            <tbody id="orderHistoryTable">
+                            <tr>
+                                <td colspan="6" class="text-center py-4">
+                                    <i class="fas fa-clipboard-list fa-3x text-muted mb-3"></i>
+                                    <h5 class="text-muted">No delivery history</h5>
+                                    <p class="text-muted small">Your completed deliveries will appear here</p>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Earnings Tab -->
+        <div id="earningsTab" class="tab-content" style="display: none;">
+            <div class="row">
+                <div class="col-md-8">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-white">
+                            <h4 class="mb-0"><i class="fas fa-chart-line me-2"></i>Earnings Report</h4>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="earningsChart" height="250"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body">
+                            <h5 class="mb-4"><i class="fas fa-money-bill-wave me-2 text-success"></i>Summary</h5>
+                            <div class="mb-3">
+                                <p class="text-muted mb-1">This Week</p>
+                                <h3 id="weekEarnings" class="text-success">৳0</h3>
+                            </div>
+                            <div class="mb-3">
+                                <p class="text-muted mb-1">This Month</p>
+                                <h3 id="monthEarnings" class="text-primary">৳0</h3>
+                            </div>
+                            <div class="mb-3">
+                                <p class="text-muted mb-1">Average per Delivery</p>
+                                <h3 id="avgEarnings" class="text-warning">৳0</h3>
+                            </div>
+                            <button class="btn btn-outline-primary w-100 mt-3" onclick="withdrawEarnings()">
+                                <i class="fas fa-wallet me-2"></i>Withdraw Earnings
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Profile Tab -->
+        <div id="profileTab" class="tab-content" style="display: none;">
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body text-center">
+                            <img src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png"
+                                 class="profile-img mb-3" id="profileImage">
+                            <h4 id="profileName">Rider Name</h4>
+                            <p class="text-muted" id="profilePhone">+880 1712 345678</p>
+                            <div class="rating-stars mb-3" id="profileRating">
+                                ⭐⭐⭐⭐⭐
+                            </div>
+                            <button class="btn btn-outline-primary w-100 mb-2" onclick="editProfile()">
+                                <i class="fas fa-edit me-2"></i>Edit Profile
+                            </button>
+                            <button class="btn btn-outline-secondary w-100" onclick="uploadPhoto()">
+                                <i class="fas fa-camera me-2"></i>Upload Photo
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-8">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body">
+                            <h5 class="mb-4"><i class="fas fa-info-circle me-2"></i>Profile Information</h5>
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <p class="text-muted mb-1">Email</p>
+                                    <h6 id="profileEmail">rider@email.com</h6>
+                                </div>
+                                <div class="col-md-6">
+                                    <p class="text-muted mb-1">Vehicle</p>
+                                    <h6 id="profileVehicle">Motorcycle</h6>
+                                </div>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <p class="text-muted mb-1">Vehicle Number</p>
+                                    <h6 id="profileVehicleNo">Dhaka Metro-GA-1234</h6>
+                                </div>
+                                <div class="col-md-6">
+                                    <p class="text-muted mb-1">Member Since</p>
+                                    <h6 id="profileJoinDate">January 2024</h6>
+                                </div>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <p class="text-muted mb-1">Total Deliveries</p>
+                                    <h6 id="profileDeliveries">0 deliveries</h6>
+                                </div>
+                                <div class="col-md-6">
+                                    <p class="text-muted mb-1">Completion Rate</p>
+                                    <h6 id="profileCompletion">100%</h6>
+                                </div>
+                            </div>
+                            <hr>
+                            <h5 class="mb-3"><i class="fas fa-cog me-2"></i>Settings</h5>
+                            <div class="mb-3">
+                                <label class="form-label">Notification Settings</label>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="notifyNewOrders" checked>
+                                    <label class="form-check-label" for="notifyNewOrders">New order notifications</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="notifyUpdates" checked>
+                                    <label class="form-check-label" for="notifyUpdates">Order update notifications</label>
+                                </div>
+                            </div>
+                            <button class="btn btn-primary" onclick="saveSettings()">
+                                <i class="fas fa-save me-2"></i>Save Settings
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order Details Modal -->
+    <div class="modal fade" id="orderModal">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title">Order Details</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="orderDetails">
+                        <!-- Details will load here -->
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-success" onclick="acceptOrder()">
+                        <i class="fas fa-check-circle me-2"></i>Accept Order
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+    <!-- Chat Modal -->
+    <div class="modal fade" id="chatModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title" id="chatTitle">Chat</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" style="height: 400px; display: flex; flex-direction: column;">
+                    <div id="chatMessages" class="flex-grow-1 overflow-auto mb-3 border p-2 bg-light rounded" style="display:flex; flex-direction:column;">
+                        <!-- Chat messages -->
+                    </div>
+                    <div class="input-group">
+                        <input type="text" class="form-control" id="chatInput" placeholder="Type a message...">
+                        <button class="btn btn-primary" onclick="sendChatMessage()"><i class="fas fa-paper-plane"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.6.1/sockjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+    // Global variables
+    let currentRider = null;
+    let currentOrder = null;
+    let availableOrders = [];
+    let isOnline = false;
+    let stompClient = null;
+    let isConnected = false;
+    let locationUpdateInterval;
+    let chatMessages = [];
+    let chatNotifications = 0;
+    let orderHistory = [];
+    let earningsChart = null;
+    let currentTab = 'dashboard';
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', function() {
+        checkAuth();
+        updateTime();
+        setInterval(updateTime, 60000);
+    });
+
+    function updateTime() {
+        const now = new Date();
+        const timeElement = document.getElementById('currentTime');
+        if (timeElement) {
+            timeElement.textContent = now.toLocaleTimeString();
+        }
+    }
+
+    // Authentication
+    function checkAuth() {
+        const savedRider = localStorage.getItem('foodpanda_rider');
+        if (savedRider) {
+            currentRider = JSON.parse(savedRider);
+            showDashboard();
+            connectWebSocket();
+        } else {
+            showAuth();
+        }
+    }
+
+    function showAuth() {
+        document.getElementById('authContainer').style.display = 'flex';
+        document.getElementById('dashboardContainer').style.display = 'none';
+    }
+
+    function showDashboard() {
+        document.getElementById('authContainer').style.display = 'none';
+        document.getElementById('dashboardContainer').style.display = 'block';
+
+        updateRiderUI();
+        loadRiderData();
+        updateRiderStatus();
+    }
+
+    function showLoginForm() {
+        document.getElementById('loginForm').style.display = 'block';
+        document.getElementById('registerForm').style.display = 'none';
+    }
+
+    function showRegisterForm() {
+        document.getElementById('loginForm').style.display = 'none';
+        document.getElementById('registerForm').style.display = 'block';
+    }
+
+    function login() {
+        const phone = '880' + document.getElementById('loginPhone').value;
+        const password = document.getElementById('loginPassword').value;
+
+        if (!phone || !password) {
+            showAlert('Please fill all fields', 'warning');
+            return;
+        }
+
+        // Demo login - check if rider exists
+        let savedRider = localStorage.getItem(`rider_${phone}`);
+        if (!savedRider && (phone === '8801712345678' || phone.includes('1712345678')) && password === 'password123') {
+            currentRider = {
+                id: 'rider_001',
+                name: 'Mohammad Ali',
+                phone: '+8801712345678',
+                email: 'rider@foodpanda.com',
+                vehicle: 'Motorcycle',
+                vehicleNo: 'DHAKA-METRO-HA-12-3456',
+                rating: 4.8,
+                status: 'available',
+                approvalStatus: 'approved',
+                deliveryCount: 15,
+                totalEarnings: 3200,
+                todayEarnings: 450,
+                password: 'password123'
+            };
+            localStorage.setItem(`rider_${phone}`, JSON.stringify(currentRider));
+            localStorage.setItem('foodpanda_rider', JSON.stringify(currentRider));
+            showDashboard();
+            connectWebSocket();
+            showAlert('Login successful!', 'success');
+            return;
+        }
+
+        if (savedRider) {
+            currentRider = JSON.parse(savedRider);
+            if (currentRider.password === password) {
+                localStorage.setItem('foodpanda_rider', JSON.stringify(currentRider));
+                if (currentRider.approvalStatus === 'pending') {
+                    showPendingApproval();
+                } else if (currentRider.approvalStatus === 'rejected') {
+                    showAlert('Your application was rejected: ' + (currentRider.rejectReason || 'No reason provided'), 'error');
+                } else {
+                    showDashboard();
+                }
+                connectWebSocket();
+                showAlert('Login successful!', 'success');
+            } else {
+                showAlert('Invalid password', 'error');
+            }
+        } else {
+            showAlert('Rider not found. Please register or use demo credentials.', 'error');
+        }
+    }
+
+    function showPendingApproval() {
+        document.getElementById('authContainer').style.display = 'none';
+        document.getElementById('dashboardContainer').style.display = 'none';
+        
+        // Create pending screen if it doesn't exist
+        let pendingScreen = document.getElementById('pendingScreen');
+        if (!pendingScreen) {
+            pendingScreen = document.createElement('div');
+            pendingScreen.id = 'pendingScreen';
+            pendingScreen.className = 'container mt-5 text-center';
+            pendingScreen.innerHTML = `
+                <div class="card border-0 shadow-sm mx-auto" style="max-width: 500px;">
+                    <div class="card-body py-5">
+                        <i class="fas fa-hourglass-half fa-4x text-warning mb-4"></i>
+                        <h4>Registration Pending</h4>
+                        <p class="text-muted">Your registration is currently pending admin approval. Please wait.</p>
+                        <button class="btn btn-outline-danger mt-3" onclick="logout()">Logout</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(pendingScreen);
+        } else {
+            pendingScreen.style.display = 'block';
+        }
+    }
+
+    function register() {
+        const name = document.getElementById('regName').value;
+        const phone = '880' + document.getElementById('regPhone').value;
+        const email = document.getElementById('regEmail').value;
+        const vehicle = document.getElementById('regVehicle').value;
+        const vehicleNo = document.getElementById('regVehicleNo').value;
+        const password = document.getElementById('regPassword').value;
+        const confirmPassword = document.getElementById('regConfirmPassword').value;
+
+        if (!name || !phone || !email || !vehicle || !vehicleNo || !password) {
+            showAlert('Please fill all fields', 'warning');
+            return;
+        }
+
+        if (password !== confirmPassword) {
+            showAlert('Passwords do not match', 'error');
+            return;
+        }
+
+        // Check if rider already exists
+        if (localStorage.getItem(`rider_${phone}`)) {
+            showAlert('Rider with this phone already exists', 'error');
+            return;
+        }
+
+        currentRider = {
+            id: 'rider_' + Date.now(),
+            name: name,
+            phone: phone,
+            email: email,
+            vehicle: vehicle,
+            vehicleNo: vehicleNo,
+            rating: 0,
+            deliveryCount: 0,
+            totalEarnings: 0,
+            todayEarnings: 0,
+            joinDate: new Date().toLocaleDateString(),
+            password: password,
+            status: 'offline',
+            approvalStatus: 'pending'
+        };
+
+        localStorage.setItem(`rider_${phone}`, JSON.stringify(currentRider));
+        localStorage.setItem('foodpanda_rider', JSON.stringify(currentRider));
+
+        showPendingApproval();
+        connectWebSocket();
+        
+        // WebSocket logic will send registration to admin once connected
+        showAlert('Registration submitted! Waiting for admin approval.', 'info');
+    }
+
+    function logout() {
+        if (confirm('Are you sure you want to logout?')) {
+            if (stompClient && stompClient.connected && currentRider && currentRider.approvalStatus === 'approved') {
+                currentRider.status = 'offline';
+                sendRiderStatus();
+            }
+
+            localStorage.removeItem('foodpanda_rider');
+            currentRider = null;
+            currentOrder = null;
+            availableOrders = [];
+
+            const pendingScreen = document.getElementById('pendingScreen');
+            if (pendingScreen) pendingScreen.style.display = 'none';
+
+            showAuth();
+            showLoginForm();
+            showAlert('Logged out successfully', 'info');
+        }
+    }
+
+    function updateRiderUI() {
+        if (!currentRider) return;
+
+        // Update navbar
+        document.getElementById('navRiderName').textContent = currentRider.name;
+
+        // Update profile tab
+        document.getElementById('profileName').textContent = currentRider.name;
+        document.getElementById('profilePhone').textContent = formatPhone(currentRider.phone);
+        document.getElementById('profileEmail').textContent = currentRider.email;
+        document.getElementById('profileVehicle').textContent = currentRider.vehicle;
+        document.getElementById('profileVehicleNo').textContent = currentRider.vehicleNo;
+        document.getElementById('profileJoinDate').textContent = currentRider.joinDate;
+        document.getElementById('profileDeliveries').textContent = currentRider.deliveryCount + ' deliveries';
+
+        // Update stats
+        document.getElementById('totalDeliveries').textContent = currentRider.deliveryCount;
+        document.getElementById('totalEarnings').textContent = '৳' + currentRider.totalEarnings;
+        document.getElementById('todayEarnings').textContent = '৳' + currentRider.todayEarnings;
+        document.getElementById('ratingValue').textContent = currentRider.rating.toFixed(1);
+
+        // Update rating stars
+        updateRatingStars(currentRider.rating);
+    }
+
+    function updateRatingStars(rating) {
+        const stars = document.querySelectorAll('.rating-stars i');
+        stars.forEach((star, index) => {
+            if (index < Math.floor(rating)) {
+                star.className = 'fas fa-star';
+            } else if (index < rating) {
+                star.className = 'fas fa-star-half-alt';
+            } else {
+                star.className = 'far fa-star';
+            }
+        });
+    }
+
+    function formatPhone(phone) {
+        return phone.replace(/(\d{4})(\d{3})(\d{4})/, '$1 $2 $3');
+    }
+
+    // WebSocket Connection
+    function connectWebSocket() {
+        if (!currentRider) return;
+
+        const socket = new SockJS('/ws');
+        stompClient = Stomp.over(socket);
+
+        stompClient.connect({}, function(frame) {
+            console.log('Rider connected to WebSocket');
+            isConnected = true;
+            showConnectionAlert('Connected to server', 'success');
+
+            // Subscribe to order updates
+            stompClient.subscribe('/topic/order', function(message) {
+                const order = JSON.parse(message.body);
+                handleOrderUpdate(order);
+            });
+
+            // Subscribe to rider-specific messages
+            stompClient.subscribe('/topic/rider/' + currentRider.id, function(message) {
+                const notification = JSON.parse(message.body);
+                handleRiderNotification(notification);
+            });
+
+            // Subscribe to ride requests from admin
+            stompClient.subscribe('/topic/rider/request', function(message) {
+                const request = JSON.parse(message.body);
+                handleRideRequest(request);
+            });
+
+            // Subscribe to approval status updates
+            stompClient.subscribe('/topic/rider/' + currentRider.id + '/approval', function(message) {
+                const updatedRider = JSON.parse(message.body);
+                currentRider.approvalStatus = updatedRider.approvalStatus;
+                currentRider.rejectReason = updatedRider.rejectReason;
+                localStorage.setItem('foodpanda_rider', JSON.stringify(currentRider));
+                localStorage.setItem(`rider_${currentRider.phone}`, JSON.stringify(currentRider));
+
+                if (currentRider.approvalStatus === 'approved') {
+                    const pendingScreen = document.getElementById('pendingScreen');
+                    if (pendingScreen) pendingScreen.style.display = 'none';
+                    showDashboard();
+                    showAlert('Your registration was approved! Welcome.', 'success');
+                } else if (currentRider.approvalStatus === 'rejected') {
+                    showAlert('Your registration was rejected: ' + (currentRider.rejectReason || ''), 'error');
+                    logout();
+                }
+            });
+
+            // Subscribe to chat messages
+            stompClient.subscribe('/topic/chat', function(message) {
+                const chat = JSON.parse(message.body);
+                handleChatMessage(chat);
+            });
+
+            // Send initial status or registration
+            if (currentRider.approvalStatus === 'pending') {
+                stompClient.send('/app/rider/register', {}, JSON.stringify(currentRider));
+            } else {
+                sendRiderStatus();
+                loadAvailableOrders();
+            }
+
+        }, function(error) {
+            console.error('WebSocket error:', error);
+            isConnected = false;
+            showConnectionAlert('Disconnected - Retrying...', 'danger');
+            setTimeout(connectWebSocket, 5000);
+        });
+    }
+
+    function showConnectionAlert(message, type) {
+        const alertDiv = document.createElement('div');
+        alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
+        alertDiv.innerHTML = `
+                <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-triangle'} me-2"></i>
+                ${message}
+                <button type="button" class="btn-close" onclick="this.parentElement.remove()"></button>
+            `;
+
+        const container = document.getElementById('connectionAlert');
+        container.innerHTML = '';
+        container.appendChild(alertDiv);
+
+        if (type === 'success') {
+            setTimeout(() => {
+                if (alertDiv.parentNode) alertDiv.remove();
+            }, 3000);
+        }
+    }
+
+    function sendRiderStatus() {
+        if (!stompClient || !stompClient.connected || !currentRider) return;
+
+        const statusData = {
+            riderId: currentRider.id,
+            riderName: currentRider.name,
+            status: currentRider.status,
+            timestamp: new Date().toISOString()
+        };
+
+        stompClient.send('/app/rider/status', {}, JSON.stringify(statusData));
+    }
+
+    // Rider Status Management
+    function updateRiderStatus() {
+        const statusElement = document.getElementById('riderStatus');
+        const switchElement = document.getElementById('onlineSwitch');
+
+        if (!switchElement.checked) {
+            isOnline = false;
+            currentRider.status = 'offline';
+            statusElement.className = 'status-badge offline me-3';
+            statusElement.textContent = 'Offline';
+        } else {
+            isOnline = true;
+            currentRider.status = currentOrder ? 'busy' : 'available';
+            statusElement.className = currentOrder ? 'status-badge busy me-3' : 'status-badge online me-3';
+            statusElement.textContent = currentOrder ? 'Busy' : 'Online';
+        }
+
+        // Save rider
+        localStorage.setItem('foodpanda_rider', JSON.stringify(currentRider));
+
+        // Send status to server
+        sendRiderStatus();
+
+        // Update available orders display
+        updateAvailableOrdersDisplay();
+    }
+
+    // Order Management
+    function handleOrderUpdate(order) {
+        console.log('Rider received order update:', order);
+
+        // If this is current rider's order
+        if (order.riderId === currentRider.id) {
+            currentOrder = order;
+            updateCurrentOrderDisplay();
+            updateRiderStatus();
+
+            // Remove from available orders
+            availableOrders = availableOrders.filter(o => o.orderId !== order.orderId);
+            updateAvailableOrdersDisplay();
+
+            // Add to history if delivered
+            if (order.status === 'Delivered') {
+                addToOrderHistory(order);
+                updateEarnings(order);
+                currentOrder = null;
+                updateRiderStatus();
+            }
+        }
+        // If order is ready or newly placed and no rider assigned
+        else if (['Ready', 'Confirmed', 'Preparing'].includes(order.status) && !order.riderId) {
+            addAvailableOrder(order);
+        }
+    }
+
+    function handleRiderNotification(notification) {
+        console.log('Rider notification:', notification);
+
+        if (notification.type === 'ORDER_ASSIGNED') {
+            showAlert(`New order assigned: ${notification.orderId}`, 'info');
+        }
+    }
+
+    function handleRideRequest(request) {
+        if (!currentRider) return;
+        
+        // Check if this rider is requested
+        if (request.ridersRequested && request.ridersRequested.includes(currentRider.id)) {
+            if (request.status === 'pending') {
+                addAvailableOrder(request.orderDetails);
+                showAlert(`New ride request from Admin! Order #${request.orderId}`, 'info');
+            }
+        }
+    }
+
+    function loadAvailableOrders() {
+        fetch('/api/orders/pending')
+            .then(res => res.json())
+            .then(orders => {
+                if (orders && orders.length > 0) {
+                    availableOrders = orders.filter(o =>
+                        o.status !== 'Delivered' &&
+                        o.status !== 'Cancelled' &&
+                        (!o.riderId || (currentRider && o.riderId === currentRider.id))
+                    );
+                }
+                updateAvailableOrdersDisplay();
+            })
+            .catch(err => {
+                console.error('Error fetching available orders:', err);
+                updateAvailableOrdersDisplay();
+            });
+    }
+
+    function addAvailableOrder(order) {
+        // Check if already in list
+        if (availableOrders.find(o => o.orderId === order.orderId)) return;
+
+        availableOrders.push(order);
+        updateAvailableOrdersDisplay();
+
+        // Show notification
+        if (isOnline && !currentOrder) {
+            showAlert(`New order available: #${order.orderId}`, 'info');
+        }
+    }
+
+    function updateAvailableOrdersDisplay() {
+        const container = document.getElementById('availableOrders');
+        const badge = document.getElementById('availableOrdersBadge');
+
+        if (availableOrders.length === 0 || !isOnline || currentOrder) {
+            container.innerHTML = `
+                    <div class="text-center py-5">
+                        <i class="fas fa-box-open fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">No available orders</h5>
+                        <p class="text-muted small">New orders will appear here</p>
+                    </div>
+                `;
+            badge.textContent = '0';
+            return;
+        }
+
+        let html = '';
+        availableOrders.forEach(order => {
+            html += `
+                    <div class="order-card mb-3" onclick="viewOrder('${order.orderId}')">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="mb-1">Order #${order.orderId}</h6>
+                                <p class="text-muted small mb-2">
+                                    <i class="fas fa-user me-1"></i> ${order.userName}
+                                </p>
+                                <p class="text-muted small mb-2">
+                                    <i class="fas fa-map-marker-alt me-1"></i> ${order.address || 'Address not provided'}
+                                </p>
+                                <p class="text-muted small mb-0">
+                                    <i class="fas fa-shopping-bag me-1"></i> ${Array.isArray(order.items) ? order.items.join(', ') : 'N/A'}
+                                </p>
+                            </div>
+                            <div class="text-end">
+                                <strong class="text-success">৳${order.totalAmount || 0}</strong>
+                                <p class="text-muted small mb-0">${order.time}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+        });
+
+        container.innerHTML = html;
+        badge.textContent = availableOrders.length;
+    }
+
+    let selectedOrderIdForModal = null;
+
+    function viewOrder(orderId) {
+        selectedOrderIdForModal = orderId;
+        const order = availableOrders.find(o => o.orderId === orderId) || currentOrder;
+        if (!order) return;
+
+        const details = document.getElementById('orderDetails');
+        details.innerHTML = `
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Order Details</h6>
+                        <p><strong>Order ID:</strong> ${order.orderId}</p>
+                        <p><strong>Customer:</strong> ${order.userName || 'Customer'}</p>
+                        <p><strong>Phone:</strong> ${order.phone || 'N/A'}</p>
+                        <p><strong>Address:</strong> ${order.address || 'N/A'}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Order Summary</h6>
+                        <div class="mb-3">
+                            <strong>Items:</strong>
+                            <ul class="mt-2">
+                                ${Array.isArray(order.items) ? order.items.map(item => `<li>${item}</li>`).join('') : '<li>No items</li>'}
+                            </ul>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <strong>Total Amount:</strong>
+                            <strong class="text-success">৳${order.totalAmount}</strong>
+                        </div>
+                        <p class="text-muted small mt-3">
+                            <i class="fas fa-clock me-1"></i> ${order.time || ''}
+                        </p>
+                    </div>
+                </div>
+            `;
+
+        const modal = new bootstrap.Modal(document.getElementById('orderModal'));
+        modal.show();
+    }
+
+    function acceptOrder() {
+        if (!currentRider || !availableOrders.length) return;
+
+        const order = (selectedOrderIdForModal && availableOrders.find(o => o.orderId === selectedOrderIdForModal)) || availableOrders[0];
+        if (!order) return;
+
+        const updatedOrder = {
+            ...order,
+            orderId: order.orderId,
+            userId: order.userId,
+            userName: order.userName,
+            riderId: currentRider.id,
+            riderName: currentRider.name,
+            riderPhone: currentRider.phone,
+            status: 'On the way',
+            time: new Date().toLocaleTimeString(),
+            from: 'rider'
+        };
+
+        // Send via WebSocket
+        if (stompClient && stompClient.connected) {
+            stompClient.send('/app/order/status', {}, JSON.stringify(updatedOrder));
+            
+            // Send response to admin's ride request
+            const requestResponse = {
+                requestId: 'req_' + order.orderId,
+                orderId: order.orderId,
+                riderId: currentRider.id,
+                status: 'accepted'
+            };
+            stompClient.send('/app/rider/request', {}, JSON.stringify(requestResponse));
+        }
+
+        // Update local
+        currentOrder = updatedOrder;
+        availableOrders = availableOrders.filter(o => o.orderId !== order.orderId);
+
+        // Update UI
+        updateCurrentOrderDisplay();
+        updateAvailableOrdersDisplay();
+        updateRiderStatus();
+
+        bootstrap.Modal.getInstance(document.getElementById('orderModal')).hide();
+        showAlert(`Order #${order.orderId} accepted!`, 'success');
+    }
+
+    function updateCurrentOrderDisplay() {
+        const container = document.getElementById('currentOrder');
+        const badge = document.getElementById('currentOrderBadge');
+
+        if (!currentOrder) {
+            container.innerHTML = `
+                    <div class="text-center py-5">
+                        <i class="fas fa-box-open fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">No Active Delivery</h5>
+                        <p class="text-muted small">Accept an order to start delivery</p>
+                    </div>
+                `;
+            badge.textContent = 'No active';
+            badge.className = 'badge bg-secondary ms-2';
+            return;
+        }
+
+        const isDelivered = currentOrder.status === 'Delivered';
+
+        container.innerHTML = `
+                <div class="p-3">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <h5>Order #${currentOrder.orderId}</h5>
+                            <p class="text-muted mb-0">
+                                <i class="fas fa-user me-1"></i> ${currentOrder.userName}
+                            </p>
+                        </div>
+                        <span class="badge ${isDelivered ? 'bg-success' : 'bg-warning'}">
+                            ${currentOrder.status}
+                        </span>
+                    </div>
+
+                    <div class="mb-4">
+                        <p class="mb-2"><strong>Delivery Address:</strong></p>
+                        <p class="text-muted">${currentOrder.address}</p>
+                    </div>
+
+                    <div class="mb-4">
+                        <p class="mb-2"><strong>Order Items:</strong></p>
+                        <div class="bg-light p-3 rounded">
+                            ${Array.isArray(currentOrder.items) ? currentOrder.items.map(item => `
+                                <div class="d-flex justify-content-between py-1">
+                                    <span>${item}</span>
+                                </div>
+                            `).join('') : 'No items'}
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong class="text-success">৳${currentOrder.totalAmount}</strong>
+                            <p class="text-muted small mb-0">
+                                <i class="fas fa-clock me-1"></i> ${currentOrder.time}
+                            </p>
+                        </div>
+                        ${!isDelivered ? `
+                            <button class="btn btn-success btn-action pulse" onclick="markDelivered()">
+                                <i class="fas fa-check-circle me-2"></i>Mark Delivered
+                            </button>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+
+        badge.textContent = 'Active';
+        badge.className = 'badge bg-success ms-2';
+    }
+
+    function markDelivered() {
+        if (!currentOrder) {
+            showAlert('No active delivery', 'warning');
+            return;
+        }
+
+        if (!confirm('Mark this order as delivered?')) return;
+
+        const updatedOrder = {
+            ...currentOrder,
+            status: 'Delivered',
+            time: new Date().toLocaleTimeString(),
+            from: 'rider'
+        };
+
+        // Send via WebSocket
+        if (stompClient && stompClient.connected) {
+            stompClient.send('/app/order/status', {}, JSON.stringify(updatedOrder));
+        }
+
+        // Update earnings and stats
+        updateEarnings(updatedOrder);
+
+        // Add to history
+        addToOrderHistory(updatedOrder);
+
+        // Clear current order
+        currentOrder = null;
+
+        // Update UI
+        updateCurrentOrderDisplay();
+        updateRiderStatus();
+        updateRiderUI();
+
+        showAlert('Delivery marked as complete!', 'success');
+    }
+
+    function updateEarnings(order) {
+        // Calculate earnings (20% commission)
+        const earnings = order.totalAmount * 0.2;
+
+        currentRider.deliveryCount += 1;
+        currentRider.totalEarnings += earnings;
+        currentRider.todayEarnings += earnings;
+
+        // Update rating (random small change)
+        const ratingChange = (Math.random() - 0.5) * 0.1;
+        currentRider.rating = Math.max(0, Math.min(5, (currentRider.rating + ratingChange)));
+
+        // Save rider
+        localStorage.setItem('foodpanda_rider', JSON.stringify(currentRider));
+        localStorage.setItem(`rider_${currentRider.phone}`, JSON.stringify(currentRider));
+
+        // Update earnings chart
+        updateEarningsChart();
+    }
+
+    function cancelDelivery() {
+        if (!currentOrder) {
+            showAlert('No active delivery to cancel', 'warning');
+            return;
+        }
+
+        if (!confirm('Cancel this delivery? This will return the order to the pool.')) return;
+
+        const updatedOrder = {
+            ...currentOrder,
+            riderId: null,
+            riderName: null,
+            riderPhone: null,
+            status: 'Ready',
+            time: new Date().toLocaleTimeString(),
+            from: 'rider'
+        };
+
+        // Send via WebSocket
+        if (stompClient && stompClient.connected) {
+            stompClient.send('/app/order/status', {}, JSON.stringify(updatedOrder));
+        }
+
+        // Add back to available orders
+        addAvailableOrder(updatedOrder);
+
+        // Clear current order
+        currentOrder = null;
+
+        // Update UI
+        updateCurrentOrderDisplay();
+        updateRiderStatus();
+        updateAvailableOrdersDisplay();
+
+        showAlert('Delivery cancelled', 'warning');
+    }
+
+    // Order History
+    function addToOrderHistory(order) {
+        orderHistory.unshift({
+            ...order,
+            rating: 4 + Math.random() * 1 // Random rating for demo
+        });
+
+        if (orderHistory.length > 50) {
+            orderHistory = orderHistory.slice(0, 50);
+        }
+
+        updateOrderHistoryDisplay();
+        saveOrderHistory();
+    }
+
+    function updateOrderHistoryDisplay() {
+        const container = document.getElementById('orderHistoryTable');
+
+        if (orderHistory.length === 0) {
+            container.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="text-center py-4">
+                            <i class="fas fa-clipboard-list fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No delivery history</h5>
+                            <p class="text-muted small">Your completed deliveries will appear here</p>
+                        </td>
+                    </tr>
+                `;
+            return;
+        }
+
+        let html = '';
+        orderHistory.forEach(order => {
+            const rating = order.rating || 4.5;
+            const stars = '★'.repeat(Math.floor(rating)) + '☆'.repeat(5 - Math.floor(rating));
+
+            html += `
+                    <tr>
+                        <td>${order.orderId}</td>
+                        <td>${order.userName}</td>
+                        <td>৳${order.totalAmount}</td>
+                        <td>
+                            <span class="badge ${order.status === 'Delivered' ? 'bg-success' : 'bg-warning'}">
+                                ${order.status}
+                            </span>
+                        </td>
+                        <td>${order.time}</td>
+                        <td>
+                            <span class="text-warning">${stars}</span>
+                            <small class="text-muted ms-2">${rating.toFixed(1)}</small>
+                        </td>
+                    </tr>
+                `;
+        });
+
+        container.innerHTML = html;
+    }
+
+    function loadOrderHistory() {
+        const savedHistory = localStorage.getItem(`rider_history_${currentRider.id}`);
+        if (savedHistory) {
+            orderHistory = JSON.parse(savedHistory);
+            updateOrderHistoryDisplay();
+        }
+    }
+
+    function saveOrderHistory() {
+        localStorage.setItem(`rider_history_${currentRider.id}`, JSON.stringify(orderHistory));
+    }
+
+    // Earnings Management
+    function updateEarningsChart() {
+        const ctx = document.getElementById('earningsChart');
+        if (!ctx) return;
+
+        // Sample data for chart
+        const labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+        const data = labels.map(() => Math.floor(Math.random() * 1000) + 500);
+
+        if (earningsChart) {
+            earningsChart.destroy();
+        }
+
+        earningsChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Daily Earnings (৳)',
+                    data: data,
+                    borderColor: '#667eea',
+                    backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top'
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            drawBorder: false
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+
+        // Update summary
+        const weekTotal = data.reduce((a, b) => a + b, 0);
+        const monthTotal = weekTotal * 4;
+        const avgPerDelivery = currentRider.deliveryCount > 0 ?
+            currentRider.totalEarnings / currentRider.deliveryCount : 0;
+
+        document.getElementById('weekEarnings').textContent = '৳' + weekTotal;
+        document.getElementById('monthEarnings').textContent = '৳' + monthTotal;
+        document.getElementById('avgEarnings').textContent = '৳' + avgPerDelivery.toFixed(0);
+    }
+
+    // Tab Navigation
+    function showTab(tabName) {
+        currentTab = tabName;
+
+        // Hide all tabs
+        document.querySelectorAll('.tab-content').forEach(tab => {
+            tab.style.display = 'none';
+        });
+
+        // Show selected tab
+        document.getElementById(tabName + 'Tab').style.display = 'block';
+
+        // Update active nav link
+        document.querySelectorAll('.nav-link').forEach(link => {
+            link.classList.remove('active');
+        });
+        event.target.classList.add('active');
+
+        // Load tab-specific data
+        switch(tabName) {
+            case 'orders':
+                loadOrderHistory();
+                break;
+            case 'earnings':
+                updateEarningsChart();
+                break;
+            case 'profile':
+                loadProfileData();
+                break;
+        }
+    }
+
+    // Utility Functions
+    function refreshOrders() {
+        loadAvailableOrders();
+        showAlert('Orders refreshed', 'info');
+    }
+
+    function updateLocation() {
+        const locations = [
+            'Mirpur 10, Dhaka',
+            'Dhanmondi 27, Dhaka',
+            'Gulshan 2, Dhaka',
+            'Banani 11, Dhaka',
+            'Uttara Sector 4, Dhaka'
+        ];
+        const location = locations[Math.floor(Math.random() * locations.length)];
+
+        if (stompClient && stompClient.connected) {
+            const locationData = {
+                riderId: currentRider.id,
+                riderName: currentRider.name,
+                location: location,
+                latitude: 23.8103 + (Math.random() - 0.5) * 0.01,
+                longitude: 90.4125 + (Math.random() - 0.5) * 0.01,
+                timestamp: new Date().toISOString()
+            };
+
+            stompClient.send('/app/rider/location', {}, JSON.stringify(locationData));
+        }
+
+        showAlert(`Location updated: ${location}`, 'info');
+    }
+
+    function showMap() {
+        // In a real app, this would open Google Maps or similar
+        const address = currentOrder ? currentOrder.address : 'Dhaka, Bangladesh';
+        window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`, '_blank');
+    }
+
+    function takeBreak() {
+        if (currentOrder) {
+            showAlert('Please complete current delivery first', 'warning');
+            return;
+        }
+
+        isOnline = false;
+        document.getElementById('onlineSwitch').checked = false;
+        updateRiderStatus();
+        showAlert('You are now on break', 'info');
+    }
+
+    function withdrawEarnings() {
+        const amount = currentRider.totalEarnings;
+        if (amount <= 0) {
+            showAlert('No earnings to withdraw', 'warning');
+            return;
+        }
+
+        if (confirm(`Withdraw ৳${amount} to your bank account?`)) {
+            // In real app, this would process payment
+            showAlert(`৳${amount} withdrawal request submitted`, 'success');
+        }
+    }
+
+    function editProfile() {
+        const name = prompt('Enter new name:', currentRider.name);
+        if (name) {
+            currentRider.name = name;
+            updateRiderUI();
+            localStorage.setItem('foodpanda_rider', JSON.stringify(currentRider));
+            localStorage.setItem(`rider_${currentRider.phone}`, JSON.stringify(currentRider));
+            showAlert('Profile updated', 'success');
+        }
+    }
+
+    function uploadPhoto() {
+        alert('Photo upload feature would be implemented here');
+    }
+
+    function saveSettings() {
+        showAlert('Settings saved', 'success');
+    }
+
+    function loadRiderData() {
+        loadOrderHistory();
+        updateEarningsChart();
+        loadAvailableOrders();
+    }
+
+    function loadProfileData() {
+        // Additional profile data loading if needed
+    }
+
+    function showAlert(message, type) {
+        const alertDiv = document.createElement('div');
+        alertDiv.className = `alert alert-${type === 'error' ? 'danger' : type} alert-dismissible fade show`;
+        alertDiv.style.position = 'fixed';
+        alertDiv.style.bottom = '20px';
+        alertDiv.style.right = '20px';
+        alertDiv.style.zIndex = '9999';
+        alertDiv.style.minWidth = '300px';
+        alertDiv.innerHTML = `
+                <strong>${type === 'success' ? 'Success!' : type === 'warning' ? 'Warning!' : type === 'error' ? 'Error!' : 'Info!'}</strong>
+                <p class="mb-0">${message}</p>
+                <button type="button" class="btn-close" onclick="this.parentElement.remove()"></button>
+            `;
+
+        document.body.appendChild(alertDiv);
+
+        setTimeout(() => {
+            if (alertDiv.parentNode) {
+                alertDiv.remove();
+            }
+        }, 5000);
+    }
+
+    // Event Listeners
+    document.getElementById('onlineSwitch').addEventListener('change', updateRiderStatus);
+    // Chat Functionality
+    function openChat() {
+        if (!currentOrder) {
+            showAlert('You must be on an active delivery to use chat.', 'warning');
+            return;
+        }
+        document.getElementById('chatTitle').textContent = `Chat for Order #${currentOrder.orderId}`;
+        const chatModal = new bootstrap.Modal(document.getElementById('chatModal'));
+        chatModal.show();
+        displayChatMessages();
+    }
+
+    function sendChatMessage() {
+        const messageInput = document.getElementById('chatInput');
+        const messageText = messageInput.value.trim();
+
+        if (!messageText || !currentOrder) return;
+
+        const chatMessage = {
+            id: 'chat_' + Date.now(),
+            orderId: currentOrder.orderId,
+            riderId: currentRider.id,
+            from: 'rider',
+            userName: currentRider.name,
+            message: messageText,
+            time: new Date().toLocaleTimeString(),
+            timestamp: Date.now().toString(),
+            type: 'rider',
+            sender: 'rider',
+            read: false
+        };
+
+        // Send via WebSocket
+        if (stompClient && stompClient.connected) {
+            stompClient.send('/app/chat/send', {}, JSON.stringify(chatMessage));
+        }
+
+        // Add to local display temporarily
+        chatMessages.push(chatMessage);
+        displayChatMessages();
+        messageInput.value = '';
+    }
+
+    function handleChatMessage(chat) {
+        if (chat.sender === 'rider' || chat.from === 'rider') return; // Ignore own messages
+
+        chatMessages.push(chat);
+        
+        const chatModalEl = document.getElementById('chatModal');
+        if (chatModalEl && chatModalEl.classList.contains('show')) {
+            displayChatMessages();
+        } else {
+            showAlert(`New message from ${chat.userName || chat.sender}: ${chat.message}`, 'info');
+        }
+    }
+
+    function displayChatMessages() {
+        const container = document.getElementById('chatMessages');
+        let html = '';
+        
+        chatMessages.filter(c => c.orderId === currentOrder?.orderId).forEach(chat => {
+            const messageClass = (chat.sender === 'rider' || chat.from === 'rider') ? 'text-end text-primary' : 'text-start text-dark';
+            html += `
+                <div class="${messageClass} mb-2">
+                    <small class="d-block text-muted">${chat.userName || chat.sender || 'User'} - ${chat.time}</small>
+                    <span class="d-inline-block p-2 rounded ${messageClass.includes('primary') ? 'bg-primary text-white' : 'bg-white border'}">${chat.message}</span>
+                </div>
+            `;
+        });
+        
+        container.innerHTML = html || '<p class="text-center text-muted">No messages</p>';
+        container.scrollTop = container.scrollHeight;
+    }
+</script>
+</body>
+</html>
